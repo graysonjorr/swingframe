@@ -1,6 +1,6 @@
 # SwingFrame metrics
 
-What each number means, how it is computed, and how far to trust it. Each metric has a plain-English part for coaches and a formula part for anyone checking the math. The code is [`src/metrics/mechanics.ts`](src/metrics/mechanics.ts). The spec it follows is [`CHAIN_MODEL.md`](CHAIN_MODEL.md) §3, and [where we differ](#differences-from-chain_modelmd) is listed at the end.
+What each number means, how it is computed, and how far to trust it. Each metric has a plain-English part for coaches and a formula part for anyone checking the math. The code is [`src/metrics/mechanics.ts`](src/metrics/mechanics.ts). It follows the project's metric spec (CHAIN_MODEL.md §3, kept outside the repo), and [where we differ](#differences-from-chain_modelmd) is listed at the end.
 
 **Every number comes with a confidence:**
 
@@ -243,7 +243,7 @@ All approved in the Phase 1 review unless marked **new**.
 | Head = nose                                  | Weighted mean of nose, eyes, ears, in pixels                                  | Steadier; one blurred point can't move it.                                                                     |
 | Peaks at whole frames                        | Sub-frame parabolic peaks                                                     | Sequence gaps are only a few frames long.                                                                      |
 | —                                            | 2D cross-checks for stride and pelvis rotation                                | Catches bad depth estimates.                                                                                   |
-| Peak separation in foot plant → contact      | **Stride start → contact** (as written in the schema)                         | Separation often peaks just **before** foot plant. **Flagged: please confirm.**                                |
+| Peak separation in foot plant → contact      | **Stride start → contact** (as written in the schema)                         | Separation often peaks just **before** foot plant. Confirmed.                                                  |
 | —                                            | **New:** cubic Savitzky–Golay for speeds                                      | See [the table above](#signal-processing-behind-the-metrics): the quadratic loses 14–27% of short speed peaks. |
 | —                                            | **New:** frames with unsettled left/right labels are left out                 | Reading them with flipped sides produced a 3,300 deg/s fake spike on a real clip.                              |
 

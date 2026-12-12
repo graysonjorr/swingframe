@@ -1,6 +1,6 @@
 # model/
 
-The swing data model from [CHAIN_MODEL.md](../../CHAIN_MODEL.md) §1. Plain types plus pure functions, with no storage or UI code.
+The swing data model from the project spec (CHAIN_MODEL.md §1, kept outside the repo). Plain types plus pure functions, with no storage or UI code.
 
 | File                         | What it does                                                                        |
 | ---------------------------- | ----------------------------------------------------------------------------------- |

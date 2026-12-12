@@ -26,6 +26,8 @@ type VideoWithRVFC = HTMLVideoElement & {
  */
 export class Player {
   private track: PoseTrack | null = null;
+  /** Set while the user is choosing the athlete: receives the tapped point. */
+  private onPick: ((frameIndex: number, x: number, y: number) => void) | null = null;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly el: PlayerElements;
 
@@ -49,15 +51,47 @@ export class Player {
     el.scrub.addEventListener('input', () => this.seekToFrame(Number(el.scrub.value)));
     el.speed.addEventListener('change', () => this.applySpeed());
     el.skeletonToggle.addEventListener('change', () => this.render());
+    el.canvas.addEventListener('pointerdown', (e) => this.handleTap(e));
     this.applySpeed();
   }
 
-  setTrack(track: PoseTrack | null): void {
+  /** Frame index currently on screen, or -1 before analysis. */
+  get frameIndex(): number {
+    return this.currentIndex();
+  }
+
+  /**
+   * Enter athlete-picking mode: every detected person is drawn, and a tap on
+   * the video calls `onPick` with the frame and normalized tap position.
+   */
+  startPicking(onPick: (frameIndex: number, x: number, y: number) => void): void {
+    this.el.video.pause();
+    this.onPick = onPick;
+    this.el.stage.classList.add('picking');
+    this.render();
+  }
+
+  stopPicking(): void {
+    this.onPick = null;
+    this.el.stage.classList.remove('picking');
+    this.render();
+  }
+
+  private handleTap(e: PointerEvent): void {
+    if (!this.onPick) return;
+    const rect = this.el.canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    this.onPick(this.currentIndex(), x, y);
+  }
+
+  /** Show a new track. `keepPosition` stays on the current frame (e.g. after re-selecting the athlete). */
+  setTrack(track: PoseTrack | null, { keepPosition = false } = {}): void {
     this.track = track;
     const n = track?.frames.length ?? 0;
     this.el.scrub.max = String(Math.max(n - 1, 0));
     this.el.scrub.disabled = n === 0;
-    if (n > 0) this.seekToFrame(0);
+    if (n > 0 && !keepPosition) this.seekToFrame(0);
     else this.render();
   }
 
@@ -94,8 +128,15 @@ export class Player {
       const t = frame.timeSec.toFixed(3);
       this.el.readout.textContent =
         `Frame ${idx + 1} / ${this.track.frames.length} · ${t} s` +
-        (frame.landmarks ? '' : ' · no pose detected');
-      if (frame.landmarks && this.el.skeletonToggle.checked) {
+        (frame.landmarks ? '' : ' · athlete not found');
+      if (this.onPick) {
+        // Choosing the athlete: show everyone, athlete in colour.
+        this.track.rawFrames[idx]?.candidates.forEach((c, ci) => {
+          if (ci !== frame.candidateIndex)
+            drawSkeleton(this.ctx, c.landmarks, canvas.width, canvas.height, 'other');
+        });
+        if (frame.landmarks) drawSkeleton(this.ctx, frame.landmarks, canvas.width, canvas.height);
+      } else if (frame.landmarks && this.el.skeletonToggle.checked) {
         drawSkeleton(this.ctx, frame.landmarks, canvas.width, canvas.height);
       }
     } else {

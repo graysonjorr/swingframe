@@ -6,15 +6,17 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 
 **Privacy:** every frame is processed on your own device. Videos are never uploaded anywhere, and there is no server, no account and no tracking.
 
-## Status: Phase 0
+## Status: Phase 1 in progress
 
 - [x] Vite + TypeScript scaffold, lint, unit tests, CI
 - [x] MediaPipe PoseLandmarker (lite / full / heavy) in the browser, GPU with CPU fallback
 - [x] Frame-by-frame analysis of an uploaded video, with a progress bar
 - [x] Skeleton overlay with frame stepping, scrubbing and slow playback
 - [x] Auto-deploy to GitHub Pages
-- [ ] Phase 1: true frame-rate detection, smoothing, metrics, charts, phase detection
-- [ ] Phase 2: coach rules/flags, comparison view, history and export, data-quality warnings
+- [x] Phase 1: multi-person detection with automatic athlete selection, tap to correct
+- [x] Phase 1: first data-quality warnings (frame rate, athlete size, missing frames, confidence)
+- [ ] Phase 1: true frame-rate and slo-mo detection, smoothing, metrics, charts, phase detection
+- [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works
 
@@ -24,7 +26,12 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
    - normalized 2D image coordinates
    - 3D "world" coordinates in metres, centred on the hips
    - a visibility score per landmark
-4. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
+4. **Pick the athlete.** Up to 3 people are detected per frame ([`src/pose/athlete.ts`](src/pose/athlete.ts)):
+   - The app follows every person through the clip, linking each frame to the nearest torso position in the previous frame. A link is refused if it would need an impossible jump or a big change in apparent size.
+   - The athlete is the person with the highest total score over the whole clip. The score rewards size in frame, closeness to the centre and model confidence, so a coach seen for a second can't beat the hitter seen all clip.
+   - If the choice is wrong, tap "Wrong person?" and then tap the hitter. All detections are kept, so switching is instant.
+5. **Check data quality** ([`src/pose/quality.ts`](src/pose/quality.ts)). Each warning shows the number that triggered it.
+6. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
 
 ### Self-hosted model assets
 
@@ -65,6 +72,8 @@ src/
 Analysis code is kept as pure TypeScript, separate from the UI, so it can be unit-tested with synthetic data.
 
 ## Limitations (be honest about these)
+
+- **Tracking can't follow camera cuts.** In broadcast clips, the athlete is marked "not found" after a cut instead of jumping to someone else. Coach-filmed clips from one fixed camera don't have this problem.
 
 - **Single 2D camera.** The 3D "world" landmarks are inferred by the model, not measured. Rotation angles from them are estimates.
 - **Frame rate is not detected yet.** The sample rate defaults to 30 fps. Some slow-motion clips exported from iPhone Photos have the slow-down baked in, so their nominal frame rate doesn't match their capture rate. Phase 1 will deal with this.

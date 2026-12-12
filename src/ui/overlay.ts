@@ -11,14 +11,21 @@ const alphaFor = (visibility: number): number => 0.2 + 0.8 * Math.min(Math.max(v
 
 /**
  * Draw a pose skeleton onto `ctx`, whose canvas covers exactly the displayed
- * video area (`width` × `height` in canvas pixels).
+ * video area (`width` × `height` in canvas pixels). The athlete is drawn in
+ * side colours with confidence shading; other people (shown while choosing the
+ * athlete) as plain grey outlines.
  */
 export function drawSkeleton(
   ctx: CanvasRenderingContext2D,
   landmarks: NormalizedPoint[],
   width: number,
   height: number,
+  variant: 'athlete' | 'other' = 'athlete',
 ): void {
+  if (variant === 'other') {
+    drawOther(ctx, landmarks, width, height);
+    return;
+  }
   const scale = Math.max(1, Math.min(width, height) / 360);
   const px = (p: NormalizedPoint) => [p.x * width, p.y * height] as const;
 
@@ -61,5 +68,35 @@ export function drawSkeleton(
     ctx.fill();
     ctx.stroke();
   });
+  ctx.globalAlpha = 1;
+}
+
+/** Grey, uniform skeleton for people who aren't the athlete. */
+function drawOther(
+  ctx: CanvasRenderingContext2D,
+  landmarks: NormalizedPoint[],
+  width: number,
+  height: number,
+): void {
+  const scale = Math.max(1, Math.min(width, height) / 360);
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.85;
+  for (const [color, w] of [
+    ['rgba(0,0,0,0.6)', 4 * scale],
+    ['#d9dde3', 2 * scale],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    for (const [i, j] of POSE_CONNECTIONS) {
+      if (isFaceLandmark(i) && isFaceLandmark(j)) continue;
+      const a = landmarks[i];
+      const b = landmarks[j];
+      if (!a || !b) continue;
+      ctx.moveTo(a.x * width, a.y * height);
+      ctx.lineTo(b.x * width, b.y * height);
+    }
+    ctx.stroke();
+  }
   ctx.globalAlpha = 1;
 }

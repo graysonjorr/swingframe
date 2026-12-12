@@ -1,7 +1,9 @@
 import { analyzeVideo } from '../pose/analyze';
+import { autoSeed, candidateAtPoint, trackAthlete } from '../pose/athlete';
 import { createPoseLandmarker } from '../pose/landmarker';
 import type { DelegatePreference, LoadedLandmarker, PoseModel } from '../pose/landmarker';
-import type { PoseTrack } from '../pose/types';
+import { assessQuality } from '../pose/quality';
+import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
 import { Player } from './player';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -26,6 +28,9 @@ export function startApp(): void {
   const status = $('status');
   const playerSection = $('player-section');
   const video = $<HTMLVideoElement>('video');
+  const warningsList = $<HTMLUListElement>('warnings');
+  const athleteInfo = $('athlete-info');
+  const pickButton = $<HTMLButtonElement>('pick-athlete');
 
   const player = new Player({
     stage: $('stage'),
@@ -43,11 +48,80 @@ export function startApp(): void {
   let objectUrl: string | null = null;
   let loaded: (LoadedLandmarker & { pref: DelegatePreference }) | null = null;
   let abort: AbortController | null = null;
+  let track: PoseTrack | null = null;
+  let picking = false;
 
   const setStatus = (text: string, isError = false) => {
     status.textContent = text;
     status.classList.toggle('error', isError);
   };
+
+  const showWarnings = (t: PoseTrack | null) => {
+    warningsList.replaceChildren(
+      ...(t ? assessQuality(t.frames, t.fps) : []).map((w) => {
+        const li = document.createElement('li');
+        li.className = w.level;
+        li.textContent = w.message;
+        return li;
+      }),
+    );
+    warningsList.hidden = warningsList.childElementCount === 0;
+  };
+
+  const describeAthlete = (t: PoseTrack | null) => {
+    pickButton.hidden = !t?.rawFrames.some((f) => f.candidates.length > 0);
+    if (!t?.seed) {
+      athleteInfo.textContent = t ? 'No athlete detected' : '';
+      return;
+    }
+    const found = t.frames.filter((f) => f.landmarks).length;
+    const who = t.seed.source === 'user' ? 'Athlete you selected' : 'Athlete (auto-selected)';
+    athleteInfo.textContent = `${who}: found in ${found} of ${t.frames.length} frames`;
+  };
+
+  /** Build the athlete track from raw detections and a seed, and show it. */
+  const applyTrack = (
+    base: Omit<PoseTrack, 'frames' | 'seed'>,
+    seed: AthleteSeed | null,
+    keepPosition = false,
+  ) => {
+    const aspect = base.videoWidth / base.videoHeight;
+    track = { ...base, seed, frames: trackAthlete(base.rawFrames, seed, aspect) };
+    // Handy for inspecting results in the dev console.
+    (window as unknown as { swingframe: unknown }).swingframe = { track };
+    player.setTrack(track, { keepPosition });
+    describeAthlete(track);
+    showWarnings(track);
+  };
+
+  const setPicking = (on: boolean) => {
+    picking = on;
+    pickButton.textContent = on ? 'Cancel' : 'Wrong person?';
+    if (on) {
+      setStatus('Tap the hitter on the video. Step to another frame if they aren’t outlined.');
+      player.startPicking(onPick);
+    } else {
+      player.stopPicking();
+    }
+  };
+
+  function onPick(frameIndex: number, x: number, y: number) {
+    if (!track) return;
+    const raw: RawPoseFrame | undefined = track.rawFrames[frameIndex];
+    const ci = raw ? candidateAtPoint(raw, x, y, track.videoWidth / track.videoHeight) : -1;
+    if (ci < 0) {
+      setStatus(
+        'No detected person there in this frame. Tap on an outlined body, or step to another frame.',
+        true,
+      );
+      return;
+    }
+    setPicking(false);
+    applyTrack(track, { frameIndex, candidateIndex: ci, source: 'user' }, true);
+    setStatus('Athlete updated.');
+  }
+
+  pickButton.addEventListener('click', () => setPicking(!picking));
 
   const setBusy = (busy: boolean) => {
     analyzeButton.disabled = busy || !objectUrl;
@@ -56,6 +130,7 @@ export function startApp(): void {
     delegateSelect.disabled = busy;
     fpsInput.disabled = busy;
     cancelButton.hidden = !busy;
+    pickButton.disabled = busy;
   };
 
   fileInput.addEventListener('change', () => {
@@ -64,7 +139,11 @@ export function startApp(): void {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     // A local blob: URL — the video stays on this device.
     objectUrl = URL.createObjectURL(file);
+    if (picking) setPicking(false);
+    track = null;
     player.setTrack(null);
+    describeAthlete(null);
+    showWarnings(null);
     video.src = objectUrl;
     fileName.textContent = file.name;
     playerSection.hidden = false;
@@ -109,7 +188,11 @@ export function startApp(): void {
     setBusy(true);
     progress.hidden = false;
     progressBar.value = 0;
+    if (picking) setPicking(false);
+    track = null;
     player.setTrack(null);
+    describeAthlete(null);
+    showWarnings(null);
 
     try {
       const lm = await getLandmarker(
@@ -118,7 +201,7 @@ export function startApp(): void {
       );
       const total = Math.floor(video.duration * fps);
       const started = performance.now();
-      const frames = await analyzeVideo(video, lm.landmarker, {
+      const rawFrames = await analyzeVideo(video, lm.landmarker, {
         fps,
         signal: abort.signal,
         onProgress: (done, n) => {
@@ -129,24 +212,21 @@ export function startApp(): void {
       });
       const secs = (performance.now() - started) / 1000;
 
-      const track: PoseTrack = {
+      const base = {
         fps,
-        frames,
+        rawFrames,
         videoWidth: video.videoWidth,
         videoHeight: video.videoHeight,
         model: lm.model,
         delegate: lm.delegate,
       };
-      // Handy for inspecting results in the dev console during Phase 0.
-      (window as unknown as { swingframe: unknown }).swingframe = { track };
-      player.setTrack(track);
+      applyTrack(base, autoSeed(rawFrames, base.videoWidth / base.videoHeight));
 
-      const found = frames.filter((f) => f.landmarks).length;
-      const pct = frames.length ? Math.round((100 * found) / frames.length) : 0;
+      const people = Math.max(0, ...rawFrames.map((f) => f.candidates.length));
       setStatus(
-        `Done in ${secs.toFixed(1)} s · pose found in ${found} of ${frames.length} frames (${pct}%) · ` +
-          `${lm.model} model on ${lm.delegate}`,
-        found === 0,
+        `Done in ${secs.toFixed(1)} s · ${rawFrames.length} frames · up to ${people} ` +
+          `${people === 1 ? 'person' : 'people'} detected · ${lm.model} model on ${lm.delegate}`,
+        people === 0,
       );
     } catch (err) {
       if (abort.signal.aborted) {

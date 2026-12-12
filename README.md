@@ -1,0 +1,87 @@
+# SwingFrame
+
+A free, browser-based baseball swing analyzer. Upload a swing video and get a pose-skeleton overlay. Biomechanics metrics and coach-defined feedback are on the way.
+
+**Live:** https://graysonjorr.github.io/swingframe/
+
+**Privacy:** every frame is processed on your own device. Videos are never uploaded anywhere, and there is no server, no account and no tracking.
+
+## Status: Phase 0
+
+- [x] Vite + TypeScript scaffold, lint, unit tests, CI
+- [x] MediaPipe PoseLandmarker (lite / full / heavy) in the browser, GPU with CPU fallback
+- [x] Frame-by-frame analysis of an uploaded video, with a progress bar
+- [x] Skeleton overlay with frame stepping, scrubbing and slow playback
+- [x] Auto-deploy to GitHub Pages
+- [ ] Phase 1: true frame-rate detection, smoothing, metrics, charts, phase detection
+- [ ] Phase 2: coach rules/flags, comparison view, history and export, data-quality warnings
+
+## How it works
+
+1. **Upload.** The video is opened from a local `blob:` URL.
+2. **Sample frames deterministically.** Rather than analyzing during real-time playback, which drops frames on slow devices, the app seeks to the middle of each frame interval, `(i + 0.5) / fps`, and waits for the frame to be ready ([`src/pose/frames.ts`](src/pose/frames.ts)). It then runs pose detection on that frame ([`src/pose/analyze.ts`](src/pose/analyze.ts)).
+3. **Estimate pose.** [MediaPipe PoseLandmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) runs in `VIDEO` mode and returns 33 landmarks per frame:
+   - normalized 2D image coordinates
+   - 3D "world" coordinates in metres, centred on the hips
+   - a visibility score per landmark
+4. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
+
+### Self-hosted model assets
+
+`scripts/setup-assets.mjs` runs automatically before `dev` and `build`. It:
+
+- copies the MediaPipe WASM runtime out of `node_modules`, so it always matches the installed package version
+- downloads the three pose models from Google once, checking each against a pinned SHA-256 hash
+
+The deployed site serves all of these files itself and makes no runtime requests to any third party. They're git-ignored, so the repo stays small.
+
+## Development
+
+Requires Node 20.19+ (CI uses Node 24).
+
+```sh
+npm install
+npm run dev        # http://localhost:5173/swingframe/ (also on your LAN for phone testing)
+npm test           # Vitest unit tests
+npm run lint
+npm run build && npm run preview   # production build at http://localhost:4173/swingframe/
+```
+
+To test on a phone, open the "Network" URL that `npm run dev` prints. Uploading works over plain HTTP on your LAN, but recording from the camera needs HTTPS. The deployed site uses HTTPS.
+
+## Project layout
+
+```
+src/
+  pose/     MediaPipe setup, frame sampling, landmark capture   (Phase 0)
+  signal/   smoothing, gap-filling, resampling                  (Phase 1)
+  metrics/  joint angles, separation, velocities, sequence      (Phase 1)
+  phases/   swing phase detection                               (Phase 1)
+  rules/    coach-defined flags                                 (Phase 2)
+  storage/  IndexedDB persistence, CSV/JSON export              (Phase 2)
+  ui/       player, overlay, charts, report view
+```
+
+Analysis code is kept as pure TypeScript, separate from the UI, so it can be unit-tested with synthetic data.
+
+## Limitations (be honest about these)
+
+- **Single 2D camera.** The 3D "world" landmarks are inferred by the model, not measured. Rotation angles from them are estimates.
+- **Frame rate is not detected yet.** The sample rate defaults to 30 fps. Some slow-motion clips exported from iPhone Photos have the slow-down baked in, so their nominal frame rate doesn't match their capture rate. Phase 1 will deal with this.
+- **Motion blur.** Hands and wrists blur near contact, and confidence drops there. The overlay shows this by fading those bones instead of hiding it.
+- **Timing precision is limited by frame rate.** At 30 fps each frame is about 33 ms apart, much coarser than the timing gaps in a kinematic sequence. Use 120–240 fps slo-mo for timing metrics.
+- **Seek accuracy varies by browser.** Some browsers and codecs seek to the nearest keyframe. Sampling mid-frame reduces this but may not remove it entirely.
+
+## Device notes
+
+| Device / browser        | Model | Delegate | Clip           | Time  | Notes                 |
+| ----------------------- | ----- | -------- | -------------- | ----- | --------------------- |
+| macOS Chrome (headless) | full  | GPU      | 13.8 s, 412 fr | ~19 s | pose in 96% of frames |
+| macOS Chrome (headless) | full  | CPU      | 13.8 s, 412 fr | ~23 s |                       |
+| iPhone Safari           |       |          |                |       | _to test_             |
+| Android Chrome          |       |          |                |       | _to test_             |
+| macOS Safari            |       |          |                |       | _to test_             |
+
+## License
+
+MIT. MediaPipe Tasks Vision and its models are Apache-2.0.

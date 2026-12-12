@@ -546,6 +546,39 @@ button:disabled {
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
+.readout-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.segmented {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--black);
+}
+.segmented button {
+  min-height: 40px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 0;
+  background: var(--white);
+  color: var(--black);
+  font: inherit;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking);
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+.segmented button + button {
+  border-left: 1px solid var(--black);
+}
+.segmented button.active {
+  background: var(--black);
+  color: var(--white);
+}
 .toggle {
   display: inline-flex;
   align-items: center;
@@ -670,6 +703,17 @@ button:disabled {
   }
   .stat-number {
     font-size: 2rem;
+  }
+  .readout {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .readout #frame-readout {
+    flex-basis: 100%;
+  }
+  .readout-controls {
+    width: 100%;
+    justify-content: space-between;
   }
   .legend-note {
     flex-basis: 100%;

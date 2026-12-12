@@ -3,6 +3,7 @@ import { autoSeed, candidateAtPoint, trackAthlete } from '../pose/athlete';
 import { createPoseLandmarker } from '../pose/landmarker';
 import type { DelegatePreference, LoadedLandmarker, PoseModel } from '../pose/landmarker';
 import { assessQuality } from '../pose/quality';
+import { cleanPoseFrames } from '../signal/pose';
 import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
 import { Player } from './player';
 
@@ -46,6 +47,7 @@ export function startApp(): void {
     speed: $<HTMLSelectElement>('speed-select'),
     readout: $('frame-readout'),
     skeletonToggle: $<HTMLInputElement>('skeleton-toggle'),
+    viewButtons: [...document.querySelectorAll<HTMLButtonElement>('.segmented button')],
   });
 
   let objectUrl: string | null = null;
@@ -61,7 +63,7 @@ export function startApp(): void {
 
   const showWarnings = (t: PoseTrack | null) => {
     warningsList.replaceChildren(
-      ...(t ? assessQuality(t.frames, t.fps) : []).map((w) => {
+      ...(t ? assessQuality(t.frames, t.fps, t.gaps) : []).map((w) => {
         const li = document.createElement('li');
         li.className = w.level;
         const tag = document.createElement('span');
@@ -92,12 +94,14 @@ export function startApp(): void {
 
   /** Build the athlete track from raw detections and a seed, and show it. */
   const applyTrack = (
-    base: Omit<PoseTrack, 'frames' | 'seed'>,
+    base: Omit<PoseTrack, 'frames' | 'seed' | 'smoothed' | 'gaps'>,
     seed: AthleteSeed | null,
     keepPosition = false,
   ) => {
     const aspect = base.videoWidth / base.videoHeight;
-    track = { ...base, seed, frames: trackAthlete(base.rawFrames, seed, aspect) };
+    const frames = trackAthlete(base.rawFrames, seed, aspect);
+    const clean = cleanPoseFrames(frames);
+    track = { ...base, seed, frames, smoothed: clean.frames, gaps: clean.gaps };
     // Handy for inspecting results in the dev console.
     (window as unknown as { swingframe: unknown }).swingframe = { track };
     player.setTrack(track, { keepPosition });

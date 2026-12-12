@@ -13,7 +13,11 @@ export interface PlayerElements {
   speed: HTMLSelectElement;
   readout: HTMLElement;
   skeletonToggle: HTMLInputElement;
+  /** Buttons with data-view="raw" | "smoothed". */
+  viewButtons: HTMLButtonElement[];
 }
+
+export type SkeletonView = 'raw' | 'smoothed';
 
 type VideoWithRVFC = HTMLVideoElement & {
   requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number;
@@ -26,6 +30,7 @@ type VideoWithRVFC = HTMLVideoElement & {
  */
 export class Player {
   private track: PoseTrack | null = null;
+  private view: SkeletonView = 'smoothed';
   /** Set while the user is choosing the athlete: receives the tapped point. */
   private onPick: ((frameIndex: number, x: number, y: number) => void) | null = null;
   private readonly ctx: CanvasRenderingContext2D;
@@ -52,7 +57,22 @@ export class Player {
     el.speed.addEventListener('change', () => this.applySpeed());
     el.skeletonToggle.addEventListener('change', () => this.render());
     el.canvas.addEventListener('pointerdown', (e) => this.handleTap(e));
+    for (const b of el.viewButtons) {
+      b.addEventListener('click', () => this.setView(b.dataset.view as SkeletonView));
+    }
+    this.setView(this.view);
     this.applySpeed();
+  }
+
+  /** Show the skeleton as detected ('raw') or gap-filled and smoothed. */
+  setView(view: SkeletonView): void {
+    this.view = view;
+    for (const b of this.el.viewButtons) {
+      const on = b.dataset.view === view;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    this.render();
   }
 
   /** Frame index currently on screen, or -1 before analysis. */
@@ -122,13 +142,14 @@ export class Player {
     this.ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const idx = this.currentIndex(time);
-    const frame = idx >= 0 ? this.track?.frames[idx] : undefined;
+    const frames = this.view === 'smoothed' ? this.track?.smoothed : this.track?.frames;
+    const frame = idx >= 0 ? frames?.[idx] : undefined;
     if (frame && this.track) {
       this.el.scrub.value = String(idx);
       const t = frame.timeSec.toFixed(3);
       this.el.readout.textContent =
         `Frame ${idx + 1} / ${this.track.frames.length} · ${t} s` +
-        (frame.landmarks ? '' : ' · athlete not found');
+        (frame.interpolated ? ' · interpolated' : frame.landmarks ? '' : ' · athlete not found');
       if (this.onPick) {
         // Choosing the athlete: show everyone, athlete in colour.
         this.track.rawFrames[idx]?.candidates.forEach((c, ci) => {

@@ -212,9 +212,15 @@
 
         <div class="readout">
           <span id="frame-readout">–</span>
-          <label class="toggle"
-            ><input id="skeleton-toggle" type="checkbox" checked /> Skeleton</label
-          >
+          <div class="readout-controls">
+            <div class="segmented" role="group" aria-label="Skeleton data">
+              <button type="button" data-view="raw">Raw</button>
+              <button type="button" data-view="smoothed">Smoothed</button>
+            </div>
+            <label class="toggle"
+              ><input id="skeleton-toggle" type="checkbox" checked /> Skeleton</label
+            >
+          </div>
         </div>
 
         <div class="athlete-bar">

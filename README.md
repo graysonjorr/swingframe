@@ -15,7 +15,8 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 - [x] Auto-deploy to GitHub Pages
 - [x] Phase 1: multi-person detection with automatic athlete selection, tap to correct
 - [x] Phase 1: first data-quality warnings (frame rate, athlete size, missing frames, confidence)
-- [ ] Phase 1: true frame-rate and slo-mo detection, smoothing, metrics, charts, phase detection
+- [x] Phase 1: short-gap filling and confidence-weighted Savitzky–Golay smoothing, with a Raw / Smoothed view
+- [ ] Phase 1: true frame-rate and slo-mo detection, metrics, charts, phase detection
 - [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works
@@ -30,8 +31,9 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
    - The app follows every person through the clip, linking each frame to the nearest torso position in the previous frame. A link is refused if it would need an impossible jump or a big change in apparent size.
    - The athlete is the person with the highest total score over the whole clip. The score rewards size in frame, closeness to the centre and model confidence, so a coach seen for a second can't beat the hitter seen all clip.
    - If the choice is wrong, tap "Wrong person?" and then tap the hitter. All detections are kept, so switching is instant.
-5. **Check data quality** ([`src/pose/quality.ts`](src/pose/quality.ts)). Each warning shows the number that triggered it.
-6. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
+5. **Clean the signal** ([`src/signal/`](src/signal/README.md)). Gaps up to 100 ms are interpolated and drawn dashed. Every landmark coordinate is then smoothed with an 80 ms Savitzky–Golay filter weighted by landmark confidence. The README there gives the measured frequency response and explains why there is effectively no smoothing at 30 fps.
+6. **Check data quality** ([`src/pose/quality.ts`](src/pose/quality.ts)). Each warning shows the number that triggered it.
+7. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
 
 ### Self-hosted model assets
 

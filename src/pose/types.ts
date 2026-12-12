@@ -1,3 +1,5 @@
+import type { Gap } from '../signal/gaps';
+
 /** A 2D landmark in normalized image coordinates (x, y in [0, 1], origin top-left). */
 export interface NormalizedPoint {
   x: number;
@@ -42,6 +44,8 @@ export interface PoseFrame {
   worldLandmarks: WorldPoint[] | null;
   /** Which entry of RawPoseFrame.candidates is the athlete; -1 if not found. */
   candidateIndex: number;
+  /** True if this frame's pose was interpolated across a short gap, not detected. */
+  interpolated?: boolean;
 }
 
 /** The (frame, person) the athlete track is grown from. */
@@ -57,8 +61,12 @@ export interface PoseTrack {
   fps: number;
   /** All detected people per frame — kept so re-selecting the athlete needs no re-analysis. */
   rawFrames: RawPoseFrame[];
-  /** The athlete only, one entry per raw frame. */
+  /** The athlete only, one entry per raw frame, as detected. */
   frames: PoseFrame[];
+  /** `frames` after short-gap filling and smoothing (src/signal) — what metrics use. */
+  smoothed: PoseFrame[];
+  /** Runs of frames without the athlete, and whether each was filled. */
+  gaps: Gap[];
   /** null if nobody was detected anywhere in the clip. */
   seed: AthleteSeed | null;
   /** Source video dimensions in pixels. */

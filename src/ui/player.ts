@@ -1,0 +1,159 @@
+import { frameIndexAtTime, timeOfFrame } from '../pose/frames';
+import type { PoseTrack } from '../pose/types';
+import { drawSkeleton } from './overlay';
+
+export interface PlayerElements {
+  stage: HTMLElement;
+  video: HTMLVideoElement;
+  canvas: HTMLCanvasElement;
+  scrub: HTMLInputElement;
+  playPause: HTMLButtonElement;
+  prev: HTMLButtonElement;
+  next: HTMLButtonElement;
+  speed: HTMLSelectElement;
+  readout: HTMLElement;
+  skeletonToggle: HTMLInputElement;
+}
+
+type VideoWithRVFC = HTMLVideoElement & {
+  requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number;
+};
+
+/**
+ * Video player with a skeleton overlay drawn from pre-computed pose frames.
+ * Because analysis already happened, the overlay is exact at every frame,
+ * whether playing, scrubbing, or stepping.
+ */
+export class Player {
+  private track: PoseTrack | null = null;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly el: PlayerElements;
+
+  constructor(el: PlayerElements) {
+    this.el = el;
+    const ctx = el.canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D is not supported in this browser');
+    this.ctx = ctx;
+
+    new ResizeObserver(() => this.resizeCanvas()).observe(el.stage);
+
+    el.video.addEventListener('loadedmetadata', () => this.fitStage());
+    el.video.addEventListener('seeked', () => this.render());
+    el.video.addEventListener('play', () => this.onPlayState());
+    el.video.addEventListener('pause', () => this.onPlayState());
+    el.video.addEventListener('ended', () => this.onPlayState());
+
+    el.playPause.addEventListener('click', () => this.togglePlay());
+    el.prev.addEventListener('click', () => this.step(-1));
+    el.next.addEventListener('click', () => this.step(1));
+    el.scrub.addEventListener('input', () => this.seekToFrame(Number(el.scrub.value)));
+    el.speed.addEventListener('change', () => this.applySpeed());
+    el.skeletonToggle.addEventListener('change', () => this.render());
+    this.applySpeed();
+  }
+
+  setTrack(track: PoseTrack | null): void {
+    this.track = track;
+    const n = track?.frames.length ?? 0;
+    this.el.scrub.max = String(Math.max(n - 1, 0));
+    this.el.scrub.disabled = n === 0;
+    if (n > 0) this.seekToFrame(0);
+    else this.render();
+  }
+
+  /** Size the stage to the video's aspect ratio so the canvas maps 1:1 onto the picture. */
+  private fitStage(): void {
+    const { videoWidth: w, videoHeight: h } = this.el.video;
+    if (!w || !h) return;
+    this.el.stage.style.aspectRatio = `${w} / ${h}`;
+    this.el.stage.style.width = `min(100%, calc(70vh * ${w / h}))`;
+    this.resizeCanvas();
+  }
+
+  private resizeCanvas(): void {
+    const dpr = window.devicePixelRatio || 1;
+    const { clientWidth, clientHeight } = this.el.stage;
+    this.el.canvas.width = Math.round(clientWidth * dpr);
+    this.el.canvas.height = Math.round(clientHeight * dpr);
+    this.render();
+  }
+
+  private currentIndex(time = this.el.video.currentTime): number {
+    if (!this.track) return -1;
+    return frameIndexAtTime(time, this.track.fps, this.track.frames.length);
+  }
+
+  render(time?: number): void {
+    const { canvas } = this.el;
+    this.ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const idx = this.currentIndex(time);
+    const frame = idx >= 0 ? this.track?.frames[idx] : undefined;
+    if (frame && this.track) {
+      this.el.scrub.value = String(idx);
+      const t = frame.timeSec.toFixed(3);
+      this.el.readout.textContent =
+        `Frame ${idx + 1} / ${this.track.frames.length} · ${t} s` +
+        (frame.landmarks ? '' : ' · no pose detected');
+      if (frame.landmarks && this.el.skeletonToggle.checked) {
+        drawSkeleton(this.ctx, frame.landmarks, canvas.width, canvas.height);
+      }
+    } else {
+      this.el.readout.textContent = this.track ? '–' : 'Not analyzed yet';
+    }
+  }
+
+  private seekToFrame(index: number): void {
+    if (!this.track) return;
+    const i = Math.min(Math.max(index, 0), this.track.frames.length - 1);
+    this.el.video.pause();
+    this.el.video.currentTime = timeOfFrame(i, this.track.fps);
+  }
+
+  private step(delta: number): void {
+    const idx = this.currentIndex();
+    if (idx >= 0) this.seekToFrame(idx + delta);
+  }
+
+  private togglePlay(): void {
+    const v = this.el.video;
+    if (v.paused || v.ended) {
+      if (v.ended) v.currentTime = 0;
+      void v.play();
+    } else {
+      v.pause();
+    }
+  }
+
+  private applySpeed(): void {
+    const rate = Number(this.el.speed.value);
+    this.el.video.defaultPlaybackRate = rate;
+    this.el.video.playbackRate = rate;
+  }
+
+  private onPlayState(): void {
+    const playing = !this.el.video.paused && !this.el.video.ended;
+    this.el.playPause.textContent = playing ? '❚❚' : '▶︎';
+    this.el.playPause.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (playing) this.startRenderLoop();
+    else this.render();
+  }
+
+  /** Redraw on every presented video frame while playing. */
+  private startRenderLoop(): void {
+    const v = this.el.video as VideoWithRVFC;
+    if (v.requestVideoFrameCallback) {
+      const onFrame = (_: number, meta: { mediaTime: number }) => {
+        this.render(meta.mediaTime);
+        if (!v.paused && !v.ended) v.requestVideoFrameCallback!(onFrame);
+      };
+      v.requestVideoFrameCallback(onFrame);
+    } else {
+      const onTick = () => {
+        this.render();
+        if (!v.paused && !v.ended) requestAnimationFrame(onTick);
+      };
+      requestAnimationFrame(onTick);
+    }
+  }
+}

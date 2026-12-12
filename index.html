@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Free, private, in-browser baseball swing analysis." />
+    <title>SwingFrame</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>SwingFrame</h1>
+      <p class="tagline">Swing analysis that runs on your device. Videos are never uploaded.</p>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="setup-heading">
+        <h2 id="setup-heading" class="visually-hidden">Choose a video</h2>
+
+        <label class="button primary file-button">
+          <input id="file-input" type="file" accept="video/*" />
+          <span>Choose swing video</span>
+        </label>
+        <p id="file-name" class="muted"></p>
+
+        <details class="settings">
+          <summary>Analysis settings</summary>
+          <div class="settings-grid">
+            <label>
+              Model
+              <select id="model-select">
+                <option value="lite">Lite (fastest, older phones)</option>
+                <option value="full" selected>Full (balanced)</option>
+                <option value="heavy">Heavy (most accurate, slow)</option>
+              </select>
+            </label>
+            <label>
+              Processor
+              <select id="delegate-select">
+                <option value="auto" selected>Auto (GPU, falls back to CPU)</option>
+                <option value="CPU">CPU only</option>
+              </select>
+            </label>
+            <label>
+              Sample rate (fps)
+              <input
+                id="fps-input"
+                type="number"
+                min="1"
+                max="480"
+                step="1"
+                value="30"
+                inputmode="numeric"
+              />
+            </label>
+          </div>
+          <p class="muted small">
+            Each sampled frame is analyzed one by one, so nothing is skipped on slow devices.
+            Automatic frame-rate detection is coming in a later version.
+          </p>
+        </details>
+
+        <div class="actions">
+          <button id="analyze-button" class="button primary" type="button" disabled>
+            Analyze swing
+          </button>
+          <button id="cancel-button" class="button" type="button" hidden>Cancel</button>
+        </div>
+
+        <div id="progress" class="progress" hidden>
+          <progress id="progress-bar" max="1" value="0"></progress>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="player-section" class="panel" hidden aria-label="Video player">
+        <div id="stage" class="stage">
+          <video id="video" playsinline muted preload="auto"></video>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+        </div>
+
+        <input
+          id="scrub"
+          class="scrub"
+          type="range"
+          min="0"
+          max="0"
+          value="0"
+          step="1"
+          aria-label="Frame"
+          disabled
+        />
+
+        <div class="transport">
+          <button id="prev-frame" class="button icon" type="button" aria-label="Previous frame">
+            ◀︎◀︎
+          </button>
+          <button id="play-pause" class="button icon primary" type="button" aria-label="Play">
+            ▶︎
+          </button>
+          <button id="next-frame" class="button icon" type="button" aria-label="Next frame">
+            ▶︎▶︎
+          </button>
+          <label class="speed">
+            <span class="visually-hidden">Playback speed</span>
+            <select id="speed-select">
+              <option value="1">1×</option>
+              <option value="0.5">0.5×</option>
+              <option value="0.25" selected>0.25×</option>
+              <option value="0.1">0.1×</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="readout">
+          <span id="frame-readout">–</span>
+          <label class="toggle"
+            ><input id="skeleton-toggle" type="checkbox" checked /> Skeleton</label
+          >
+        </div>
+        <p class="legend small">
+          <span class="swatch left"></span> Athlete's left
+          <span class="swatch right"></span> Athlete's right
+          <span class="muted">· Faded = low confidence</span>
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer muted small">
+      Pose estimation by MediaPipe (Apache-2.0). Numbers from a single 2D camera are estimates.
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

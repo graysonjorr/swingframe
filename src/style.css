@@ -1,0 +1,270 @@
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --text: #111418;
+  --muted: #5b636e;
+  --accent: #0b5fff;
+  --accent-text: #ffffff;
+  --border: #d5d9df;
+  --left: #ff7a00;
+  --right: #00a3e0;
+  --radius: 12px;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+/* Author display rules (e.g. .button) would otherwise override [hidden]. */
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 12px 24px;
+  display: grid;
+  gap: 12px;
+}
+
+.site-header {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 12px 8px;
+}
+.site-header h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+}
+.tagline {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+.site-footer {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 8px 12px 24px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.button.icon {
+  min-width: 56px;
+  padding: 0 12px;
+}
+
+.file-button {
+  width: 100%;
+  position: relative;
+}
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-button:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+#file-name {
+  margin: 6px 0 0;
+  word-break: break-all;
+}
+
+.settings {
+  margin-top: 12px;
+}
+.settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+}
+.settings-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.settings-grid label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+select,
+input[type='number'] {
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.actions .button.primary {
+  flex: 1;
+}
+.progress {
+  margin-top: 12px;
+}
+progress {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--accent);
+}
+.status {
+  margin: 8px 0 0;
+  min-height: 1.45em;
+  font-weight: 500;
+}
+.status.error {
+  color: #b3261e;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.stage video,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage video {
+  object-fit: contain;
+}
+.stage canvas {
+  pointer-events: none;
+}
+
+.scrub {
+  width: 100%;
+  margin: 14px 0 6px;
+  height: 32px;
+  accent-color: var(--accent);
+}
+.transport {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.speed select {
+  min-height: 48px;
+}
+.readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.toggle input {
+  width: 20px;
+  height: 20px;
+}
+.legend {
+  margin: 6px 0 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.swatch.left {
+  background: var(--left);
+}
+.swatch.right {
+  background: var(--right);
+  margin-left: 8px;
+}

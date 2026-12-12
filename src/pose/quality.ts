@@ -2,6 +2,7 @@
  * Data-quality checks on a tracked athlete. Each warning carries the number
  * that triggered it — never a bare "bad quality" verdict.
  */
+import type { Gap } from '../signal/gaps';
 import { bodyBox } from './athlete';
 import { LM } from './skeleton';
 import type { PoseFrame } from './types';
@@ -28,7 +29,13 @@ const KEY_LANDMARKS = [
 ];
 
 export type QualityId =
-  'no-athlete' | 'low-fps' | 'athlete-small' | 'pose-missing' | 'low-confidence';
+  | 'no-athlete'
+  | 'low-fps'
+  | 'athlete-small'
+  | 'pose-missing'
+  | 'long-gap'
+  | 'gaps-filled'
+  | 'low-confidence';
 
 export interface QualityWarning {
   id: QualityId;
@@ -47,7 +54,15 @@ function median(values: number[]): number {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export function assessQuality(frames: readonly PoseFrame[], fps: number): QualityWarning[] {
+/**
+ * @param frames the athlete as detected (before gap filling)
+ * @param gaps gap analysis from src/signal (optional)
+ */
+export function assessQuality(
+  frames: readonly PoseFrame[],
+  fps: number,
+  gaps: readonly Gap[] = [],
+): QualityWarning[] {
   const warnings: QualityWarning[] = [];
   const found = frames.filter((f) => f.landmarks);
 
@@ -96,6 +111,34 @@ export function assessQuality(frames: readonly PoseFrame[], fps: number): Qualit
       level: 'warn',
       message: `Athlete not found in ${pct(missing)} of frames (${frames.length - found.length} of ${frames.length}).`,
       value: missing,
+    });
+  }
+
+  const longGaps = gaps.filter((g) => !g.filled && !g.atEdge);
+  if (longGaps.length > 0) {
+    const worst = longGaps.reduce((a, b) => (b.durationSec > a.durationSec ? b : a));
+    const at = frames[worst.start]?.timeSec ?? 0;
+    warnings.push({
+      id: 'long-gap',
+      level: 'warn',
+      message:
+        `Athlete lost for ${worst.durationSec.toFixed(2)} s at ${at.toFixed(2)} s — too long to fill, ` +
+        `so metrics there are unavailable` +
+        (longGaps.length > 1 ? ` (${longGaps.length} such gaps).` : '.'),
+      value: worst.durationSec,
+    });
+  }
+
+  const filled = gaps.filter((g) => g.filled);
+  if (filled.length > 0) {
+    const n = filled.reduce((s, g) => s + g.end - g.start + 1, 0);
+    warnings.push({
+      id: 'gaps-filled',
+      level: 'info',
+      message: `Filled ${filled.length} short ${filled.length === 1 ? 'gap' : 'gaps'} (${n} ${
+        n === 1 ? 'frame' : 'frames'
+      }) by interpolation. Those frames are drawn dashed.`,
+      value: n,
     });
   }
 

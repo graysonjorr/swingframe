@@ -49,3 +49,30 @@ describe('assessQuality', () => {
     expect(ids(assessQuality(track(240, [[], []]), 240))).toEqual(['no-athlete']);
   });
 });
+
+describe('assessQuality with gap analysis', () => {
+  const frames = track(240, Array(30).fill([good]));
+  const gap = (start: number, end: number, filled: boolean, atEdge = false) => ({
+    start,
+    end,
+    durationSec: (end - start + 1) / 240,
+    atEdge,
+    filled,
+  });
+
+  it('notes filled gaps with the frame count', () => {
+    const w = assessQuality(frames, 240, [gap(5, 7, true), gap(12, 12, true)]);
+    expect(w).toEqual([expect.objectContaining({ id: 'gaps-filled', level: 'info', value: 4 })]);
+    expect(w[0]!.message).toContain('2 short gaps (4 frames)');
+  });
+
+  it('warns about the longest unfilled interior gap, with its time', () => {
+    const w = assessQuality(frames, 240, [gap(3, 40, false), gap(50, 99, false)]);
+    expect(w[0]).toMatchObject({ id: 'long-gap', value: 50 / 240 });
+    expect(w[0]!.message).toContain('2 such gaps');
+  });
+
+  it('ignores unfilled gaps at the clip edges', () => {
+    expect(assessQuality(frames, 240, [gap(0, 40, false, true)])).toEqual([]);
+  });
+});

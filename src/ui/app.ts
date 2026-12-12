@@ -63,7 +63,14 @@ export function startApp(): void {
 
   const showWarnings = (t: PoseTrack | null) => {
     warningsList.replaceChildren(
-      ...(t ? assessQuality(t.frames, t.fps, t.gaps) : []).map((w) => {
+      ...(t
+        ? assessQuality(t.frames, t.fps, t.gaps, {
+            timeScale: t.timeScale,
+            swappedFrames: t.swappedFrames,
+            uncertainLabelFrames: t.uncertainLabelFrames,
+          })
+        : []
+      ).map((w) => {
         const li = document.createElement('li');
         li.className = w.level;
         const tag = document.createElement('span');
@@ -94,14 +101,34 @@ export function startApp(): void {
 
   /** Build the athlete track from raw detections and a seed, and show it. */
   const applyTrack = (
-    base: Omit<PoseTrack, 'frames' | 'seed' | 'smoothed' | 'gaps'>,
+    base: Omit<
+      PoseTrack,
+      | 'frames'
+      | 'seed'
+      | 'smoothed'
+      | 'gaps'
+      | 'filled'
+      | 'realTimes'
+      | 'swappedFrames'
+      | 'uncertainLabelFrames'
+    >,
     seed: AthleteSeed | null,
     keepPosition = false,
   ) => {
     const aspect = base.videoWidth / base.videoHeight;
     const frames = trackAthlete(base.rawFrames, seed, aspect);
-    const clean = cleanPoseFrames(frames);
-    track = { ...base, seed, frames, smoothed: clean.frames, gaps: clean.gaps };
+    const clean = cleanPoseFrames(frames, undefined, { timeScale: base.timeScale, aspect });
+    track = {
+      ...base,
+      seed,
+      frames,
+      smoothed: clean.frames,
+      filled: clean.filled,
+      realTimes: clean.realTimes,
+      gaps: clean.gaps,
+      swappedFrames: clean.swappedFrames,
+      uncertainLabelFrames: clean.uncertainFrames,
+    };
     // Handy for inspecting results in the dev console.
     (window as unknown as { swingframe: unknown }).swingframe = { track };
     player.setTrack(track, { keepPosition });
@@ -237,6 +264,9 @@ export function startApp(): void {
         videoHeight: video.videoHeight,
         model: lm.model,
         delegate: lm.delegate,
+        // Slo-mo exports need the capture rate; the control for it arrives with
+        // the tagging UI (Step E). Until then clips are treated as real time.
+        timeScale: 1,
       };
       applyTrack(base, autoSeed(rawFrames, base.videoWidth / base.videoHeight));
 

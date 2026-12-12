@@ -3,6 +3,7 @@
  * that triggered it — never a bare "bad quality" verdict.
  */
 import type { Gap } from '../signal/gaps';
+import { realFps } from '../signal/time';
 import { bodyBox } from './athlete';
 import { LM } from './skeleton';
 import type { PoseFrame } from './types';
@@ -35,7 +36,9 @@ export type QualityId =
   | 'pose-missing'
   | 'long-gap'
   | 'gaps-filled'
-  | 'low-confidence';
+  | 'low-confidence'
+  | 'side-swaps'
+  | 'side-uncertain';
 
 export interface QualityWarning {
   id: QualityId;
@@ -56,12 +59,18 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /**
  * @param frames the athlete as detected (before gap filling)
+ * @param fps the rate the video was sampled at (video time)
  * @param gaps gap analysis from src/signal (optional)
  */
 export function assessQuality(
   frames: readonly PoseFrame[],
   fps: number,
   gaps: readonly Gap[] = [],
+  {
+    timeScale = 1,
+    swappedFrames = 0,
+    uncertainLabelFrames = 0,
+  }: { timeScale?: number; swappedFrames?: number; uncertainLabelFrames?: number } = {},
 ): QualityWarning[] {
   const warnings: QualityWarning[] = [];
   const found = frames.filter((f) => f.landmarks);
@@ -77,14 +86,17 @@ export function assessQuality(
     ];
   }
 
-  if (fps < MIN_TIMING_FPS) {
+  // What matters is real time between frames: a 240 fps slo-mo exported at
+  // 30 fps and sampled at 30 fps is still 240 frames per real second.
+  const captured = realFps(fps, timeScale);
+  if (captured < MIN_TIMING_FPS) {
     warnings.push({
       id: 'low-fps',
       level: 'info',
       message:
-        `Sampled at ${fps} fps (${(1000 / fps).toFixed(0)} ms between frames). ` +
+        `Sampled at ${+captured.toFixed(1)} fps (${(1000 / captured).toFixed(0)} ms between frames). ` +
         `Swing timing such as the kinematic sequence needs about ${MIN_TIMING_FPS}+ fps — use slo-mo.`,
-      value: fps,
+      value: captured,
     });
   }
 
@@ -157,6 +169,29 @@ export function assessQuality(
       level: 'warn',
       message: `Low landmark confidence on hips, shoulders and legs (average ${pct(meanVis)}). Check lighting and that the whole body is in frame.`,
       value: meanVis,
+    });
+  }
+
+  if (swappedFrames > 0) {
+    warnings.push({
+      id: 'side-swaps',
+      level: 'info',
+      message: `Fixed a brief left/right mix-up by the pose model in ${swappedFrames} ${
+        swappedFrames === 1 ? 'frame' : 'frames'
+      }.`,
+      value: swappedFrames,
+    });
+  }
+
+  if (uncertainLabelFrames > 0) {
+    warnings.push({
+      id: 'side-uncertain',
+      level: 'warn',
+      message:
+        `The pose model switched which side it calls left and right in ${uncertainLabelFrames} frames ` +
+        `and it couldn't be settled — often the athlete is seen from behind or overlapped. ` +
+        `Metrics using those frames are marked low confidence.`,
+      value: uncertainLabelFrames,
     });
   }
 

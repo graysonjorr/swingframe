@@ -46,6 +46,11 @@ export interface PoseFrame {
   candidateIndex: number;
   /** True if this frame's pose was interpolated across a short gap, not detected. */
   interpolated?: boolean;
+  /**
+   * True if the model switched which side it calls left/right here and it
+   * couldn't be settled as a brief glitch (src/signal/swaps.ts).
+   */
+  labelsUncertain?: boolean;
 }
 
 /** The (frame, person) the athlete track is grown from. */
@@ -63,8 +68,18 @@ export interface PoseTrack {
   rawFrames: RawPoseFrame[];
   /** The athlete only, one entry per raw frame, as detected. */
   frames: PoseFrame[];
-  /** `frames` after short-gap filling and smoothing (src/signal) — what metrics use. */
+  /** `frames` after swap fixing, short-gap filling and smoothing (src/signal). */
   smoothed: PoseFrame[];
+  /** `frames` after swap fixing and short-gap filling, NOT smoothed — angle metrics start here. */
+  filled: PoseFrame[];
+  /** Real seconds per video second: 1 normally, e.g. 0.125 for 240 fps slo-mo exported at 30 fps. */
+  timeScale: number;
+  /** Real-time seconds of each frame (timeSec × timeScale). */
+  realTimes: number[];
+  /** Frames where a brief left/right label glitch was corrected. */
+  swappedFrames: number;
+  /** Frames where the left/right labels switched and couldn't be settled. */
+  uncertainLabelFrames: number;
   /** Runs of frames without the athlete, and whether each was filled. */
   gaps: Gap[];
   /** null if nobody was detected anywhere in the clip. */

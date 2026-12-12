@@ -6,8 +6,8 @@
  *
  *   gap duration = (number of missing frames) × (frame interval)
  *
- * e.g. with the default 100 ms limit, up to 3 missing frames are filled at
- * 30 fps and up to 24 at 240 fps. Only interior gaps (data on both sides) are
+ * e.g. with the default 30 ms limit (see pose.ts), up to 7 missing frames are
+ * filled at 240 fps and none at 30 fps. Pass real-time seconds (time.ts). Only interior gaps (data on both sides) are
  * filled, by straight-line interpolation; gaps at the start or end of the
  * clip, and gaps longer than the limit, are left empty and reported.
  */

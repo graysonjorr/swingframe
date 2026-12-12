@@ -75,4 +75,19 @@ describe('assessQuality with gap analysis', () => {
   it('ignores unfilled gaps at the clip edges', () => {
     expect(assessQuality(frames, 240, [gap(0, 40, false, true)])).toEqual([]);
   });
+
+  it('judges frame rate in real time for slowed-down slo-mo', () => {
+    // 240 fps capture exported at 30 fps, sampled at 30: 240 real frames per second.
+    expect(ids(assessQuality(frames, 30, [], { timeScale: 0.125 }))).not.toContain('low-fps');
+    expect(ids(assessQuality(frames, 30))).toContain('low-fps');
+  });
+
+  it('notes fixed left/right glitches and warns about unsettled ones', () => {
+    const w = assessQuality(frames, 240, [], { swappedFrames: 2, uncertainLabelFrames: 14 });
+    expect(w).toEqual([
+      expect.objectContaining({ id: 'side-swaps', level: 'info', value: 2 }),
+      expect.objectContaining({ id: 'side-uncertain', level: 'warn', value: 14 }),
+    ]);
+    expect(w[1]!.message).toContain('14 frames');
+  });
 });

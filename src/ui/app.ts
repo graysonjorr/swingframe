@@ -24,7 +24,10 @@ export function startApp(): void {
   const analyzeButton = $<HTMLButtonElement>('analyze-button');
   const cancelButton = $<HTMLButtonElement>('cancel-button');
   const progress = $('progress');
-  const progressBar = $<HTMLProgressElement>('progress-bar');
+  const progressBar = $('progress-bar');
+  const progressValues = $('progress-values');
+  const resultsSection = $('results-section');
+  const stat = (id: string) => $(id);
   const status = $('status');
   const playerSection = $('player-section');
   const video = $<HTMLVideoElement>('video');
@@ -61,7 +64,10 @@ export function startApp(): void {
       ...(t ? assessQuality(t.frames, t.fps) : []).map((w) => {
         const li = document.createElement('li');
         li.className = w.level;
-        li.textContent = w.message;
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = w.level === 'warn' ? 'Warning' : 'Note';
+        li.append(tag, w.message);
         return li;
       }),
     );
@@ -77,6 +83,11 @@ export function startApp(): void {
     const found = t.frames.filter((f) => f.landmarks).length;
     const who = t.seed.source === 'user' ? 'Athlete you selected' : 'Athlete (auto-selected)';
     athleteInfo.textContent = `${who}: found in ${found} of ${t.frames.length} frames`;
+    const pct = t.frames.length ? Math.round((100 * found) / t.frames.length) : 0;
+    stat('stat-athlete').textContent = `${pct}%`;
+    stat('stat-athlete-sub').textContent = `${found} of ${t.frames.length} frames · ${
+      t.seed.source === 'user' ? 'you selected' : 'auto-selected'
+    }`;
   };
 
   /** Build the athlete track from raw detections and a seed, and show it. */
@@ -98,10 +109,12 @@ export function startApp(): void {
     picking = on;
     pickButton.textContent = on ? 'Cancel' : 'Wrong person?';
     if (on) {
-      setStatus('Tap the hitter on the video. Step to another frame if they aren’t outlined.');
+      // Shown next to the video, where the user is looking while tapping.
+      athleteInfo.textContent = 'Tap the hitter. Step frames if they aren’t outlined.';
       player.startPicking(onPick);
     } else {
       player.stopPicking();
+      describeAthlete(track);
     }
   };
 
@@ -110,14 +123,11 @@ export function startApp(): void {
     const raw: RawPoseFrame | undefined = track.rawFrames[frameIndex];
     const ci = raw ? candidateAtPoint(raw, x, y, track.videoWidth / track.videoHeight) : -1;
     if (ci < 0) {
-      setStatus(
-        'No detected person there in this frame. Tap on an outlined body, or step to another frame.',
-        true,
-      );
+      athleteInfo.textContent = 'Nobody detected there. Tap an outlined body, or step frames.';
       return;
     }
-    setPicking(false);
     applyTrack(track, { frameIndex, candidateIndex: ci, source: 'user' }, true);
+    setPicking(false);
     setStatus('Athlete updated.');
   }
 
@@ -144,6 +154,7 @@ export function startApp(): void {
     player.setTrack(null);
     describeAthlete(null);
     showWarnings(null);
+    resultsSection.hidden = true;
     video.src = objectUrl;
     fileName.textContent = file.name;
     playerSection.hidden = false;
@@ -187,7 +198,9 @@ export function startApp(): void {
     abort = new AbortController();
     setBusy(true);
     progress.hidden = false;
-    progressBar.value = 0;
+    progressBar.style.width = '0%';
+    progressValues.textContent = '';
+    resultsSection.hidden = true;
     if (picking) setPicking(false);
     track = null;
     player.setTrack(null);
@@ -205,9 +218,10 @@ export function startApp(): void {
         fps,
         signal: abort.signal,
         onProgress: (done, n) => {
-          progressBar.value = done / n;
-          const note = total > LARGE_JOB_FRAMES ? ' (long clip — this may take a while)' : '';
-          setStatus(`Analyzing frame ${done} of ${n} on ${lm.delegate}…${note}`);
+          progressBar.style.width = `${((100 * done) / n).toFixed(1)}%`;
+          progressValues.textContent = `${done} / ${n} frames`;
+          const note = total > LARGE_JOB_FRAMES ? ' Long clip — this may take a while.' : '';
+          setStatus(`Running on ${lm.delegate}.${note}`);
         },
       });
       const secs = (performance.now() - started) / 1000;
@@ -223,9 +237,14 @@ export function startApp(): void {
       applyTrack(base, autoSeed(rawFrames, base.videoWidth / base.videoHeight));
 
       const people = Math.max(0, ...rawFrames.map((f) => f.candidates.length));
+      stat('stat-frames').textContent = String(rawFrames.length);
+      stat('stat-frames-sub').textContent = `Sampled at ${fps} fps`;
+      stat('stat-people').textContent = String(people);
+      stat('stat-time').textContent = `${secs.toFixed(1)}s`;
+      stat('stat-time-sub').textContent = `${lm.model} model · ${lm.delegate}`;
+      resultsSection.hidden = false;
       setStatus(
-        `Done in ${secs.toFixed(1)} s · ${rawFrames.length} frames · up to ${people} ` +
-          `${people === 1 ? 'person' : 'people'} detected · ${lm.model} model on ${lm.delegate}`,
+        people === 0 ? 'Done — but no people were detected in this clip.' : 'Done. Results below.',
         people === 0,
       );
     } catch (err) {

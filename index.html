@@ -5,44 +5,85 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Free, private, in-browser baseball swing analysis." />
+    <meta name="theme-color" content="#000000" />
     <title>SwingFrame</title>
   </head>
   <body>
-    <header class="site-header">
-      <h1>SwingFrame</h1>
-      <p class="tagline">Swing analysis that runs on your device. Videos are never uploaded.</p>
-    </header>
+    <nav class="navbar">
+      <div class="nav-brand">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect
+            x="1.5"
+            y="1.5"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+          <path d="M6 18 L18 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" />
+          <circle cx="18.5" cy="15.5" r="1.8" fill="currentColor" />
+        </svg>
+        <span>SwingFrame</span>
+      </div>
+      <div class="nav-tag">On-device · Private</div>
+    </nav>
 
-    <main>
-      <section class="panel" aria-labelledby="setup-heading">
-        <h2 id="setup-heading" class="visually-hidden">Choose a video</h2>
+    <main class="main">
+      <header class="page-header">
+        <h1>Swing Analysis</h1>
+        <p class="subline">Videos are processed on this device and never uploaded.</p>
+      </header>
 
-        <label class="button primary file-button">
-          <input id="file-input" type="file" accept="video/*" />
-          <span>Choose swing video</span>
-        </label>
-        <p id="file-name" class="muted"></p>
+      <section class="section" aria-labelledby="upload-heading">
+        <h2 id="upload-heading">Upload</h2>
+
+        <div class="tile-grid">
+          <label class="action-tile">
+            <input id="file-input" type="file" accept="video/*" />
+            <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect
+                x="2"
+                y="6"
+                width="14"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <path
+                d="M16 10.5 L22 7 V17 L16 13.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span class="tile-label">Choose Swing Video</span>
+            <span id="file-name" class="tile-sub">Slo-mo, side view, whole body in frame</span>
+          </label>
+        </div>
 
         <details class="settings">
-          <summary>Analysis settings</summary>
+          <summary>Analysis Settings</summary>
           <div class="settings-grid">
-            <label>
-              Model
+            <label class="setting">
+              <span class="setting-label">Model</span>
               <select id="model-select">
-                <option value="lite">Lite (fastest, older phones)</option>
-                <option value="full" selected>Full (balanced)</option>
-                <option value="heavy">Heavy (most accurate, slow)</option>
+                <option value="lite">Lite — fastest</option>
+                <option value="full" selected>Full — balanced</option>
+                <option value="heavy">Heavy — most accurate</option>
               </select>
             </label>
-            <label>
-              Processor
+            <label class="setting">
+              <span class="setting-label">Processor</span>
               <select id="delegate-select">
-                <option value="auto" selected>Auto (GPU, falls back to CPU)</option>
+                <option value="auto" selected>Auto — GPU, CPU fallback</option>
                 <option value="CPU">CPU only</option>
               </select>
             </label>
-            <label>
-              Sample rate (fps)
+            <label class="setting">
+              <span class="setting-label">Sample rate (fps)</span>
               <input
                 id="fps-input"
                 type="number"
@@ -54,27 +95,58 @@
               />
             </label>
           </div>
-          <p class="muted small">
-            Each sampled frame is analyzed one by one, so nothing is skipped on slow devices.
-            Automatic frame-rate detection is coming in a later version.
+          <p class="note">
+            Every sampled frame is analyzed one at a time, so nothing is skipped on slower devices.
+            Automatic frame-rate detection is coming soon.
           </p>
         </details>
 
         <div class="actions">
-          <button id="analyze-button" class="button primary" type="button" disabled>
-            Analyze swing
+          <button id="analyze-button" class="btn-primary" type="button" disabled>
+            Analyze Swing
           </button>
-          <button id="cancel-button" class="button" type="button" hidden>Cancel</button>
+          <button id="cancel-button" class="btn-outline" type="button" hidden>Cancel</button>
         </div>
 
         <div id="progress" class="progress" hidden>
-          <progress id="progress-bar" max="1" value="0"></progress>
+          <div class="progress-header">
+            <span class="progress-label">Analyzing</span>
+            <span id="progress-values" class="progress-values"></span>
+          </div>
+          <div class="progress-bar-bg"><div id="progress-bar" class="progress-bar-fill"></div></div>
         </div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="results-section" class="section" hidden aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Summary</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Frames Analyzed</h3>
+            <p id="stat-frames" class="stat-number">–</p>
+            <p id="stat-frames-sub" class="stat-sub"></p>
+          </div>
+          <div class="stat-card">
+            <h3>Athlete Found</h3>
+            <p id="stat-athlete" class="stat-number">–</p>
+            <p id="stat-athlete-sub" class="stat-sub"></p>
+          </div>
+          <div class="stat-card">
+            <h3>People Detected</h3>
+            <p id="stat-people" class="stat-number">–</p>
+            <p class="stat-sub">Most in one frame</p>
+          </div>
+          <div class="stat-card">
+            <h3>Analysis Time</h3>
+            <p id="stat-time" class="stat-number">–</p>
+            <p id="stat-time-sub" class="stat-sub"></p>
+          </div>
+        </div>
         <ul id="warnings" class="warnings" hidden></ul>
       </section>
 
-      <section id="player-section" class="panel" hidden aria-label="Video player">
+      <section id="player-section" class="section" hidden aria-labelledby="playback-heading">
+        <h2 id="playback-heading">Playback</h2>
         <div id="stage" class="stage">
           <video id="video" playsinline muted preload="auto"></video>
           <canvas id="overlay" aria-hidden="true"></canvas>
@@ -93,16 +165,41 @@
         />
 
         <div class="transport">
-          <button id="prev-frame" class="button icon" type="button" aria-label="Previous frame">
-            ◀︎◀︎
+          <button id="prev-frame" class="transport-btn" type="button" aria-label="Previous frame">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M7 5 V19 M19 5 L9 12 L19 19 Z"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
           </button>
-          <button id="play-pause" class="button icon primary" type="button" aria-label="Play">
-            ▶︎
+          <button
+            id="play-pause"
+            class="transport-btn play"
+            type="button"
+            aria-label="Play"
+            data-playing="false"
+          >
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4 L20 12 L7 20 Z" fill="currentColor" />
+            </svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z" fill="currentColor" />
+            </svg>
           </button>
-          <button id="next-frame" class="button icon" type="button" aria-label="Next frame">
-            ▶︎▶︎
+          <button id="next-frame" class="transport-btn" type="button" aria-label="Next frame">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M17 5 V19 M5 5 L15 12 L5 19 Z"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
           </button>
-          <label class="speed">
+          <label class="transport-select">
             <span class="visually-hidden">Playback speed</span>
             <select id="speed-select">
               <option value="1">1×</option>
@@ -119,20 +216,23 @@
             ><input id="skeleton-toggle" type="checkbox" checked /> Skeleton</label
           >
         </div>
+
         <div class="athlete-bar">
-          <span id="athlete-info" class="small"></span>
-          <button id="pick-athlete" class="button" type="button" hidden>Wrong person?</button>
+          <span id="athlete-info"></span>
+          <button id="pick-athlete" class="btn-outline small" type="button" hidden>
+            Wrong person?
+          </button>
         </div>
-        <p class="legend small">
+        <p class="legend">
           <span class="swatch left"></span> Athlete's left
           <span class="swatch right"></span> Athlete's right
-          <span class="muted">· Faded = low confidence</span>
+          <span class="legend-note">Faded = low confidence</span>
         </p>
       </section>
     </main>
 
-    <footer class="site-footer muted small">
-      Pose estimation by MediaPipe (Apache-2.0). Numbers from a single 2D camera are estimates.
+    <footer class="footer">
+      <p>Pose estimation by MediaPipe (Apache-2.0). Single-camera measurements are estimates.</p>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

@@ -174,7 +174,7 @@ export class Player {
 
   private onPlayState(): void {
     const playing = !this.el.video.paused && !this.el.video.ended;
-    this.el.playPause.textContent = playing ? '❚❚' : '▶︎';
+    this.el.playPause.dataset.playing = String(playing);
     this.el.playPause.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     if (playing) this.startRenderLoop();
     else this.render();

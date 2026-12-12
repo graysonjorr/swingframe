@@ -57,6 +57,13 @@ describe('windowConfidence', () => {
     expect(c.missingFraction).toBeCloseTo(0.75);
   });
 
+  it('is low when any frame has uncertain left/right labels', () => {
+    const f = frames(40).map((x, i) => (i === 10 ? { ...x, labelsUncertain: true } : x));
+    const c = windowConfidence(f, KNEE, 0, 39);
+    expect(c.confidence).toBe('low');
+    expect(c.note).toContain('left/right labels uncertain in 1 of 40');
+  });
+
   it('only looks inside the window', () => {
     const f = frames(40, { vis: (i) => (i < 20 ? 0.1 : 0.9) });
     expect(windowConfidence(f, KNEE, 20, 39).confidence).toBe('ok');

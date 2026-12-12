@@ -11,7 +11,8 @@
  *
  *   unavailable  if more than MAX_MISSING_FRACTION of those frames have no
  *                pose at all (unfilled gap), or the window is empty
- *   low          if any frame is missing, or more than MAX_LOW_FRACTION of
+ *   low          if any frame is missing or has uncertain left/right labels
+ *                (side-dependent metrics leave those frames out), or more than MAX_LOW_FRACTION of
  *                landmark samples have visibility < VISIBILITY_THRESHOLD,
  *                were interpolated, or have uncertain left/right labels
  *   ok           otherwise
@@ -65,6 +66,7 @@ export function windowConfidence(
   }
 
   let missing = 0;
+  let unsure = 0;
   let samples = 0;
   let low = 0;
   let visSum = 0;
@@ -75,6 +77,7 @@ export function windowConfidence(
       missing++;
       continue;
     }
+    if (f.labelsUncertain) unsure++;
     for (const li of landmarks) {
       const v = pts[li]?.visibility ?? 0;
       samples++;
@@ -96,9 +99,10 @@ export function windowConfidence(
       note: `Athlete not found in ${pct(missingFraction)} of the frames needed.`,
     };
   }
-  if (missing > 0 || lowFraction > MAX_LOW_FRACTION) {
+  if (missing > 0 || unsure > 0 || lowFraction > MAX_LOW_FRACTION) {
     const reasons = [
       missing > 0 ? `athlete missing in ${missing} of ${total} frames` : '',
+      unsure > 0 ? `left/right labels uncertain in ${unsure} of ${total} frames` : '',
       lowFraction > MAX_LOW_FRACTION
         ? `${pct(lowFraction)} of joint positions uncertain or interpolated`
         : '',

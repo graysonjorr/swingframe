@@ -21,6 +21,12 @@ let filesetPromise: ReturnType<typeof FilesetResolver.forVisionTasks> | null = n
  * delegate first and fall back to CPU (WASM/XNNPACK) if it fails — WebGL
  * support varies, notably on iOS Safari.
  */
+/**
+ * How many people to detect per frame. More than one, so the athlete can be
+ * picked out of a scene with coaches, catchers or bystanders (see athlete.ts).
+ */
+export const MAX_POSES = 3;
+
 export async function createPoseLandmarker(
   model: PoseModel,
   delegatePref: DelegatePreference = 'auto',
@@ -32,7 +38,7 @@ export async function createPoseLandmarker(
     PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: assetUrl(`models/pose_landmarker_${model}.task`), delegate },
       runningMode: 'VIDEO',
-      numPoses: 1,
+      numPoses: MAX_POSES,
       outputSegmentationMasks: false,
     });
 

@@ -16,21 +16,51 @@ export interface WorldPoint {
   visibility: number;
 }
 
-/** Pose estimate for one sampled video frame. */
-export interface PoseFrame {
+/** One person MediaPipe detected in a frame. */
+export interface PoseCandidate {
+  /** 33 BlazePose landmarks in normalized image coordinates. */
+  landmarks: NormalizedPoint[];
+  worldLandmarks: WorldPoint[];
+}
+
+/** Everything detected in one sampled frame, before choosing the athlete. */
+export interface RawPoseFrame {
   /** Index into the sampled frame sequence (0-based). */
   index: number;
   /** Video time (seconds) the frame was sampled at. */
   timeSec: number;
-  /** 33 BlazePose landmarks, or null if no pose was detected in this frame. */
+  /** Every person detected (up to the landmarker's numPoses), in MediaPipe's order. */
+  candidates: PoseCandidate[];
+}
+
+/** The tracked athlete's pose in one sampled frame. */
+export interface PoseFrame {
+  index: number;
+  timeSec: number;
+  /** The athlete's 33 landmarks, or null if the athlete wasn't found in this frame. */
   landmarks: NormalizedPoint[] | null;
   worldLandmarks: WorldPoint[] | null;
+  /** Which entry of RawPoseFrame.candidates is the athlete; -1 if not found. */
+  candidateIndex: number;
+}
+
+/** The (frame, person) the athlete track is grown from. */
+export interface AthleteSeed {
+  frameIndex: number;
+  candidateIndex: number;
+  /** 'auto' = chosen by candidateScore; 'user' = tapped by the user. */
+  source: 'auto' | 'user';
 }
 
 export interface PoseTrack {
   /** Sampling rate used during analysis (frames per second of video time). */
   fps: number;
+  /** All detected people per frame — kept so re-selecting the athlete needs no re-analysis. */
+  rawFrames: RawPoseFrame[];
+  /** The athlete only, one entry per raw frame. */
   frames: PoseFrame[];
+  /** null if nobody was detected anywhere in the clip. */
+  seed: AthleteSeed | null;
   /** Source video dimensions in pixels. */
   videoWidth: number;
   videoHeight: number;

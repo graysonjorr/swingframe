@@ -1,6 +1,10 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
 import { sampleTimes } from './frames';
-import type { PoseFrame } from './types';
+import type { NormalizedPoint, RawPoseFrame } from './types';
+
+/** Copy into plain objects: MediaPipe's result objects aren't ours to keep. */
+const copy = (pts: readonly NormalizedPoint[]): NormalizedPoint[] =>
+  pts.map(({ x, y, z, visibility }) => ({ x, y, z, visibility }));
 
 export interface AnalyzeOptions {
   fps: number;
@@ -39,15 +43,16 @@ function seekTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
 
 /**
  * Run pose estimation on every sampled frame of `video`, deterministically
- * (seek → detect → next), never by real-time playback.
+ * (seek → detect → next), never by real-time playback. Returns every person
+ * detected per frame; choosing the athlete is a separate, pure step.
  */
 export async function analyzeVideo(
   video: HTMLVideoElement,
   landmarker: PoseLandmarker,
   { fps, onProgress, signal }: AnalyzeOptions,
-): Promise<PoseFrame[]> {
+): Promise<RawPoseFrame[]> {
   const times = sampleTimes(video.duration, fps);
-  const frames: PoseFrame[] = [];
+  const frames: RawPoseFrame[] = [];
   const baseMs = (lastTimestampMs.get(landmarker) ?? -1000) + 1000;
 
   video.pause();
@@ -60,13 +65,13 @@ export async function analyzeVideo(
     const result = landmarker.detectForVideo(video, tsMs);
     lastTimestampMs.set(landmarker, tsMs);
 
-    const lm = result.landmarks[0];
-    const wlm = result.worldLandmarks[0];
     frames.push({
       index: i,
       timeSec: t,
-      landmarks: lm ? lm.map(({ x, y, z, visibility }) => ({ x, y, z, visibility })) : null,
-      worldLandmarks: wlm ? wlm.map(({ x, y, z, visibility }) => ({ x, y, z, visibility })) : null,
+      candidates: result.landmarks.map((lm, p) => ({
+        landmarks: copy(lm),
+        worldLandmarks: copy(result.worldLandmarks[p] ?? []),
+      })),
     });
     onProgress?.(i + 1, times.length);
   }

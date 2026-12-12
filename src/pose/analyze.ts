@@ -1,0 +1,74 @@
+import type { PoseLandmarker } from '@mediapipe/tasks-vision';
+import { sampleTimes } from './frames';
+import type { PoseFrame } from './types';
+
+export interface AnalyzeOptions {
+  fps: number;
+  onProgress?: (done: number, total: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * MediaPipe VIDEO mode requires strictly increasing timestamps for the
+ * lifetime of a landmarker instance, even across different videos. Each run
+ * starts after the last timestamp used, with a gap so tracking state from the
+ * previous clip isn't treated as continuous.
+ */
+const lastTimestampMs = new WeakMap<PoseLandmarker, number>();
+
+/** Seek and resolve once the new frame is ready to read. */
+function seekTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onSeeked = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error('Video error while seeking'));
+    };
+    const cleanup = () => {
+      video.removeEventListener('seeked', onSeeked);
+      video.removeEventListener('error', onError);
+    };
+    video.addEventListener('seeked', onSeeked);
+    video.addEventListener('error', onError);
+    video.currentTime = timeSec;
+  });
+}
+
+/**
+ * Run pose estimation on every sampled frame of `video`, deterministically
+ * (seek → detect → next), never by real-time playback.
+ */
+export async function analyzeVideo(
+  video: HTMLVideoElement,
+  landmarker: PoseLandmarker,
+  { fps, onProgress, signal }: AnalyzeOptions,
+): Promise<PoseFrame[]> {
+  const times = sampleTimes(video.duration, fps);
+  const frames: PoseFrame[] = [];
+  const baseMs = (lastTimestampMs.get(landmarker) ?? -1000) + 1000;
+
+  video.pause();
+  for (let i = 0; i < times.length; i++) {
+    signal?.throwIfAborted();
+    const t = times[i]!;
+    await seekTo(video, t);
+
+    const tsMs = baseMs + t * 1000;
+    const result = landmarker.detectForVideo(video, tsMs);
+    lastTimestampMs.set(landmarker, tsMs);
+
+    const lm = result.landmarks[0];
+    const wlm = result.worldLandmarks[0];
+    frames.push({
+      index: i,
+      timeSec: t,
+      landmarks: lm ? lm.map(({ x, y, z, visibility }) => ({ x, y, z, visibility })) : null,
+      worldLandmarks: wlm ? wlm.map(({ x, y, z, visibility }) => ({ x, y, z, visibility })) : null,
+    });
+    onProgress?.(i + 1, times.length);
+  }
+  return frames;
+}

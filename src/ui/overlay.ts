@@ -1,4 +1,10 @@
-import { POSE_CONNECTIONS, connectionSide, isFaceLandmark, landmarkSide } from '../pose/skeleton';
+import {
+  LM,
+  POSE_CONNECTIONS,
+  connectionSide,
+  isFaceLandmark,
+  landmarkSide,
+} from '../pose/skeleton';
 import type { Side } from '../pose/skeleton';
 import type { NormalizedPoint } from '../pose/types';
 
@@ -8,6 +14,30 @@ const LOW_CONFIDENCE = 0.5;
 
 /** Map visibility (0–1) to opacity, keeping even poor estimates faintly visible. */
 const alphaFor = (visibility: number): number => 0.2 + 0.8 * Math.min(Math.max(visibility, 0), 1);
+
+/** Wrists and the hand points: the landmarks the model gets wrong most (blur, occlusion, bat). */
+const HAND = new Set<number>([
+  LM.left_wrist,
+  LM.right_wrist,
+  LM.left_pinky,
+  LM.right_pinky,
+  LM.left_index,
+  LM.right_index,
+  LM.left_thumb,
+  LM.right_thumb,
+]);
+/** Opacity of a hand the model is unsure about: clearly a guess, but still findable. */
+export const UNSURE_HAND_ALPHA = 0.22;
+
+/**
+ * Opacity for a bone or point. Unsure hands (visibility < 0.5) are drawn much
+ * fainter than the rest of the body: they are often confidently placed in the
+ * wrong spot during the swing, so they shouldn't look like data.
+ */
+export function opacityFor(visibility: number, isHand: boolean): number {
+  if (isHand && visibility < LOW_CONFIDENCE) return UNSURE_HAND_ALPHA;
+  return alphaFor(visibility);
+}
 
 /**
  * Draw a pose skeleton onto `ctx`, whose canvas covers exactly the displayed
@@ -36,10 +66,11 @@ export function drawSkeleton(
     if (!a || !b) continue;
     const vis = Math.min(a.visibility, b.visibility);
     const face = isFaceLandmark(conn[0]) && isFaceLandmark(conn[1]);
+    const hand = HAND.has(conn[0]) || HAND.has(conn[1]);
     const [ax, ay] = px(a);
     const [bx, by] = px(b);
 
-    ctx.globalAlpha = alphaFor(vis);
+    ctx.globalAlpha = opacityFor(vis, hand);
     ctx.setLineDash(vis < LOW_CONFIDENCE ? [6 * scale, 5 * scale] : []);
     // Dark outline first so the bone reads against any background.
     for (const [color, w] of [
@@ -59,12 +90,20 @@ export function drawSkeleton(
   landmarks.forEach((p, i) => {
     const [x, y] = px(p);
     const r = (isFaceLandmark(i) ? 2 : 4) * scale;
-    ctx.globalAlpha = alphaFor(p.visibility);
+    const unsureHand = HAND.has(i) && p.visibility < LOW_CONFIDENCE;
+    ctx.globalAlpha = opacityFor(p.visibility, HAND.has(i));
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (unsureHand) {
+      // Hollow ring: "the model guessed here".
+      ctx.strokeStyle = COLORS[landmarkSide(i)];
+      ctx.lineWidth = 1.5 * scale;
+      ctx.stroke();
+      return;
+    }
     ctx.fillStyle = COLORS[landmarkSide(i)];
     ctx.strokeStyle = 'rgba(0,0,0,0.8)';
     ctx.lineWidth = 1.5 * scale;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   });

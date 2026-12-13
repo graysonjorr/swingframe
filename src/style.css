@@ -223,7 +223,8 @@ h3 {
 }
 select,
 input[type='number'],
-input[type='text'] {
+input[type='text'],
+textarea {
   appearance: none;
   -webkit-appearance: none;
   min-height: 44px;
@@ -463,6 +464,16 @@ button:disabled {
 }
 .stage canvas {
   pointer-events: none;
+}
+.stage.drawing {
+  outline: 3px solid var(--black);
+  outline-offset: 4px;
+}
+.stage.drawing canvas.annotations {
+  pointer-events: auto;
+  cursor: crosshair;
+  /* Finger drags draw instead of scrolling the page. */
+  touch-action: none;
 }
 .stage.picking {
   outline: 3px solid var(--black);
@@ -1284,4 +1295,110 @@ button:disabled {
 }
 .chart .uplot .u-cursor-y {
   display: none;
+}
+
+/* ---------- Drawing ---------- */
+.annotate-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.draw-toggle.active {
+  background: var(--black);
+  color: var(--white);
+}
+.draw-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--black);
+}
+.draw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.draw-row .chip:disabled {
+  opacity: 0.35;
+}
+.swatches {
+  display: flex;
+  gap: 0.5rem;
+  margin-right: 0.5rem;
+}
+.swatch-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--black);
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.swatch-btn[data-color='yellow'] {
+  background: #ffd400;
+}
+.swatch-btn[data-color='red'] {
+  background: #ff3b30;
+}
+.swatch-btn[data-color='white'] {
+  background: #ffffff;
+}
+.swatch-btn.active {
+  outline: 2px solid var(--black);
+  outline-offset: 2px;
+}
+.draw-text-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.draw-text-row input {
+  flex: 1;
+  min-width: 0;
+}
+.annotation-marks {
+  position: relative;
+  height: 0.75rem;
+  margin: -0.5rem 0 0.5rem;
+}
+.annotation-mark {
+  position: absolute;
+  top: 0;
+  left: calc(7px + (100% - 14px) * var(--at));
+  transform: translateX(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1px solid var(--black);
+  background: #ffd400;
+  cursor: pointer;
+}
+.coach-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.coach-note textarea {
+  min-height: 5rem;
+  padding: 0.75rem;
+  resize: vertical;
+  font-size: 1rem;
+}
+@media (max-width: 768px) {
+  .draw-toolbar {
+    padding: 0.75rem;
+  }
+  .draw-row[aria-label='Drawing tool'] {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .draw-row .chip {
+    padding: 0 0.5rem;
+  }
 }

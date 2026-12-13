@@ -206,6 +206,67 @@
         <div id="stage" class="stage">
           <video id="video" playsinline muted preload="auto"></video>
           <canvas id="overlay" aria-hidden="true"></canvas>
+          <canvas id="annotations" class="annotations" aria-label="Coach drawings"></canvas>
+        </div>
+
+        <div class="annotate-bar">
+          <button
+            id="draw-toggle"
+            class="btn-outline small draw-toggle"
+            type="button"
+            aria-pressed="false"
+            disabled
+          >
+            Draw
+          </button>
+          <span class="setting-hint">Pause on a frame and draw on it for the player.</span>
+        </div>
+        <div id="draw-toolbar" class="draw-toolbar" hidden>
+          <div class="draw-row" role="group" aria-label="Drawing tool">
+            <button type="button" class="chip" data-tool="select">Select</button>
+            <button type="button" class="chip" data-tool="line">Line</button>
+            <button type="button" class="chip" data-tool="arrow">Arrow</button>
+            <button type="button" class="chip" data-tool="angle">Angle</button>
+            <button type="button" class="chip" data-tool="circle">Circle</button>
+            <button type="button" class="chip" data-tool="box">Box</button>
+            <button type="button" class="chip" data-tool="pen">Pen</button>
+            <button type="button" class="chip" data-tool="text">Text</button>
+          </div>
+          <div class="draw-row">
+            <div class="swatches" role="group" aria-label="Colour">
+              <button
+                type="button"
+                class="swatch-btn"
+                data-color="yellow"
+                aria-label="Yellow"
+              ></button>
+              <button type="button" class="swatch-btn" data-color="red" aria-label="Red"></button>
+              <button
+                type="button"
+                class="swatch-btn"
+                data-color="white"
+                aria-label="White"
+              ></button>
+            </div>
+            <button id="draw-pin" type="button" class="chip" title="Show on every frame">
+              Pin
+            </button>
+            <button id="draw-undo" type="button" class="chip">Undo</button>
+            <button id="draw-delete" type="button" class="chip">Delete</button>
+            <button id="draw-clear" type="button" class="chip">Clear frame</button>
+            <button id="draw-done" type="button" class="btn-outline small push-right">Done</button>
+          </div>
+          <label id="draw-text-row" class="draw-text-row" hidden>
+            <span class="setting-label">Text</span>
+            <input
+              id="draw-text"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              placeholder="Type the text"
+            />
+          </label>
+          <p id="draw-hint" class="setting-hint"></p>
         </div>
 
         <input
@@ -220,6 +281,7 @@
           disabled
         />
         <div id="phase-marks" class="phase-marks" hidden></div>
+        <div id="annotation-marks" class="annotation-marks" hidden></div>
 
         <div class="transport">
           <button id="prev-frame" class="transport-btn" type="button" aria-label="Previous frame">
@@ -334,6 +396,15 @@
       <section id="context-section" class="section" hidden aria-labelledby="context-heading">
         <h2 id="context-heading">Swing Context</h2>
         <div id="context-groups" class="context-groups"></div>
+        <label class="coach-note">
+          <span class="setting-label">Note for the player</span>
+          <textarea
+            id="coach-note"
+            rows="3"
+            maxlength="500"
+            placeholder="e.g. Great load. Keep the front shoulder closed a little longer."
+          ></textarea>
+        </label>
         <p class="note">
           Optional. Tap a tag again to clear it. The drill carries over to your next clip.
         </p>

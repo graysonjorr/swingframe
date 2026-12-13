@@ -22,6 +22,7 @@ import { VARIABLE_RATE_FRACTION, readVideoTiming } from '../video/mp4';
 import type { VideoTiming } from '../video/mp4';
 import { repeatedFraction } from '../video/repeats';
 import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
+import { AnnotateView } from './annotate-view';
 import { ChartsView } from './charts-view';
 import { ContextView } from './context-view';
 import { HistoryView } from './history-view';
@@ -130,6 +131,12 @@ export function startApp(): void {
     .catch((err: unknown) => console.error(err));
   const contextSection = $('context-section');
   const contextView = new ContextView($('context-groups'), emptyContext(), () => {
+    markChanged();
+    exposeForDebug();
+  });
+  const coachNote = $<HTMLTextAreaElement>('coach-note');
+  coachNote.addEventListener('input', () => {
+    contextView.set({ ...contextView.context, note: coachNote.value });
     markChanged();
     exposeForDebug();
   });
@@ -249,9 +256,33 @@ export function startApp(): void {
   const chartsSection = $('charts-section');
   const chartsNote = $('charts-note');
   const chartsView = new ChartsView($('charts'), (frame) => player.goToFrame(frame));
+  const annotateView = new AnnotateView({
+    stage: $('stage'),
+    canvas: $<HTMLCanvasElement>('annotations'),
+    toggle: $<HTMLButtonElement>('draw-toggle'),
+    toolbar: $('draw-toolbar'),
+    toolButtons: [...document.querySelectorAll<HTMLButtonElement>('#draw-toolbar [data-tool]')],
+    colorButtons: [...document.querySelectorAll<HTMLButtonElement>('#draw-toolbar [data-color]')],
+    pin: $<HTMLButtonElement>('draw-pin'),
+    undo: $<HTMLButtonElement>('draw-undo'),
+    remove: $<HTMLButtonElement>('draw-delete'),
+    clearFrame: $<HTMLButtonElement>('draw-clear'),
+    done: $<HTMLButtonElement>('draw-done'),
+    textRow: $('draw-text-row'),
+    textInput: $<HTMLInputElement>('draw-text'),
+    hint: $('draw-hint'),
+    marks: $('annotation-marks'),
+  });
+  annotateView.onPause = () => video.pause();
+  annotateView.onGoTo = (frame) => player.goToFrame(frame);
+  annotateView.onModeChange = (drawing) => {
+    if (drawing && picking) setPicking(false);
+    pickButton.disabled = drawing;
+  };
   player.onFrameChange = (frame) => {
     phasesView.highlight(frame);
     chartsView.highlight(frame);
+    annotateView.setFrame(frame);
   };
 
   const exposeForDebug = () => {
@@ -261,6 +292,7 @@ export function startApp(): void {
       analysis,
       hitter,
       context: contextView.context,
+      annotations: () => annotateView.store.list,
     };
   };
 
@@ -441,12 +473,15 @@ export function startApp(): void {
       }),
     };
     player.setTrack(track, { keepPosition });
+    // Same frames (athlete re-picked, slow motion changed): drawings stay.
+    if (!keepPosition) annotateView.reset(track.frames.length);
     describeAthlete(track);
     showWarnings(track);
     refreshAnalysis();
   };
 
   const setPicking = (on: boolean) => {
+    if (on) annotateView.setDrawing(false);
     picking = on;
     pickButton.textContent = on ? 'Cancel' : 'Wrong person?';
     if (on) {
@@ -495,10 +530,12 @@ export function startApp(): void {
     if (picking) setPicking(false);
     track = null;
     player.setTrack(null);
+    annotateView.reset(0);
     describeAthlete(null);
     showWarnings(null);
     resetSwingChoices();
     contextView.set(nextClipContext(contextView.context));
+    coachNote.value = '';
     refreshAnalysis();
     resultsSection.hidden = true;
     video.src = objectUrl;
@@ -580,6 +617,7 @@ export function startApp(): void {
     if (picking) setPicking(false);
     track = null;
     player.setTrack(null);
+    annotateView.reset(0);
     describeAthlete(null);
     showWarnings(null);
     resetSwingChoices();

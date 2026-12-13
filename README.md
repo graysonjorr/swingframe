@@ -25,6 +25,8 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 - [x] Phase 1: hitters saved on the device (name, bats R/L/S) and swing tags (drill, pitch, timing, contact)
 - [x] Phase 1: save swings on the device (measurements, phases, tags and landmarks; never the video), history with delete, CSV export, JSON backup and restore
 - [x] Phase 1: charts of turning speed, separation and hand speed with the phases marked, synced to the video
+- [x] Drawing on the video: lines, arrows, angles (degrees), circles, boxes, pen and text, pinned to a frame or shown on all; a note for the player
+- [ ] Send results to the player as pictures (annotated frames + summary card) via the phone's share sheet
 - [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works
@@ -81,7 +83,8 @@ src/
   phases/   swing phase detection                               (Phase 1)
   video/    frame rate from the file, slow motion, repeat check (Phase 1)
   rules/    coach-defined flags                                 (Phase 2)
-  storage/  IndexedDB persistence, CSV export                   (Phase 1)
+  storage/  IndexedDB persistence, CSV export, backup           (Phase 1)
+  annotate/ coach drawings on frames: shapes, geometry, undo
   ui/       player, overlay, charts, report view
 ```
 

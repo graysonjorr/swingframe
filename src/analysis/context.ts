@@ -19,16 +19,22 @@ export interface SwingContext {
   pitchType: PitchType | null;
   timing: TimingTag;
   contact: ContactResult;
+  /** The coach's note for the player (saved as the record's `notes`). */
+  note: string;
 }
+
+/** Longest coach note, in characters. */
+export const MAX_NOTE_LENGTH = 500;
 
 export const emptyContext = (): SwingContext => ({
   drillType: null,
   pitchType: null,
   timing: 'unknown',
   contact: 'unknown',
+  note: '',
 });
 
-/** Context for the next clip: the drill usually stays the same within a session; the rest is per swing. */
+/** Context for the next clip: the drill usually stays the same within a session; tags and note are per swing. */
 export const nextClipContext = (prev: SwingContext): SwingContext => ({
   ...emptyContext(),
   drillType: prev.drillType,
@@ -47,7 +53,7 @@ export function withDrill(ctx: SwingContext, drill: DrillType | null): SwingCont
 /** The record fields this context fills in. */
 export function contextToRecord(
   ctx: SwingContext,
-): Pick<SwingRecord, 'pitch' | 'timing' | 'contact'> {
+): Pick<SwingRecord, 'pitch' | 'timing' | 'contact' | 'notes'> {
   const pitch: SwingRecord['pitch'] = {};
   if (ctx.drillType) pitch.drillType = ctx.drillType;
   if (ctx.pitchType && hasPitch(ctx.drillType)) pitch.pitchType = ctx.pitchType;
@@ -58,6 +64,7 @@ export function contextToRecord(
       ctx.contact === 'unknown'
         ? { result: 'unknown' }
         : { result: ctx.contact, source: 'coach_tag' },
+    ...(ctx.note.trim() ? { notes: ctx.note.trim().slice(0, MAX_NOTE_LENGTH) } : {}),
   };
 }
 

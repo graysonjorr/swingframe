@@ -13,17 +13,30 @@ import {
 
 describe('swing context', () => {
   it('keeps only the drill for the next clip', () => {
-    const ctx = { drillType: 'bp', pitchType: 'CH', timing: 'late', contact: 'solid' } as const;
+    const ctx = {
+      drillType: 'bp',
+      pitchType: 'CH',
+      timing: 'late',
+      contact: 'solid',
+      note: 'Hands back',
+    } as const;
     expect(nextClipContext(ctx)).toEqual({ ...emptyContext(), drillType: 'bp' });
   });
 
   it('clears pitch type and timing when switching to tee', () => {
-    const ctx = { drillType: 'live', pitchType: 'CB', timing: 'early', contact: 'foul' } as const;
+    const ctx = {
+      drillType: 'live',
+      pitchType: 'CB',
+      timing: 'early',
+      contact: 'foul',
+      note: '',
+    } as const;
     expect(withDrill(ctx, 'tee')).toEqual({
       drillType: 'tee',
       pitchType: null,
       timing: 'unknown',
       contact: 'foul',
+      note: '',
     });
     expect(withDrill(ctx, 'machine')).toEqual({ ...ctx, drillType: 'machine' });
     expect(withDrill(ctx, null).drillType).toBeNull();
@@ -40,11 +53,13 @@ describe('swing context', () => {
       pitchType: 'FB',
       timing: 'on_time',
       contact: 'barreled',
+      note: '  Great load. Stay closed longer.  ',
     });
     expect(tagged).toEqual({
       pitch: { drillType: 'bp', pitchType: 'FB' },
       timing: { tag: 'on_time' },
       contact: { result: 'barreled', source: 'coach_tag' },
+      notes: 'Great load. Stay closed longer.',
     });
     // The result is a valid stored record.
     assertValidSwing({ ...testSwing(testPlayer().id), ...tagged });
@@ -56,6 +71,7 @@ describe('swing context', () => {
       pitchType: 'SL',
       timing: 'late',
       contact: 'weak',
+      note: '',
     });
     expect(r.pitch).toEqual({ drillType: 'tee' });
     expect(r.timing.tag).toBe('unknown');
@@ -115,6 +131,7 @@ describe('tagSummary', () => {
           pitchType: 'CH',
           timing: 'unknown',
           contact: 'barreled',
+          note: '',
         }),
       ),
     ).toBe('BP · Changeup · Barreled');

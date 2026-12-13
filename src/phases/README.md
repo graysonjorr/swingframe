@@ -24,7 +24,7 @@ Every threshold lives in one place, `DEFAULT_PHASE_CONFIG`.
 
 ## Choices and limits
 
-- **Foot motion is measured in the image**, lead ankle relative to back ankle, in leg lengths per second. The model's 3D depth is much noisier than image positions. On a centre-field broadcast clip, the 3D foot speed never settled, so foot plant was never found. Only timing is needed here; stride _length_ is still measured in 3D by the mechanics. A side view shows the stride across the image. A view from in front or behind shows the lift and the step.
+- **Foot motion is measured in the image**, lead ankle relative to back ankle, in leg lengths per second. The model's 3D ankle positions are much noisier than image positions. On a real 30 fps side-view clip, the 3D foot speed never settled, so foot plant was never found. Only timing is needed here; stride _length_ is still measured in 3D by the mechanics. The recommended side view shows the stride across the image. A view from in front or behind would show only the lift and the step, and is untested.
 - **Stride uses foot speed, not foot lift.** Speed works whether the hitter lifts the foot, slides it or only taps the toe. It also does not depend on the camera's height.
 - **Foot plant is when the foot stops moving**, which is usually heel down. On a real 30 fps clip that was 2–3 frames after the toe first touched. Speed is measured relative to the back foot, and some hitters start pivoting the back foot as the lead foot lands, so the feet never look still together. Then foot plant falls back to the lead foot's slowest moment after the stride, and the result says it was estimated. Measuring the lead foot alone in the image would avoid this, but it was 4–6 frames late on the clips checked, and a moving camera would break it.
 - **Contact is the peak hand speed** (hip-relative wrist midpoint). This is a proxy: real hand speed peaks around contact, a little before it, and wrists blur at contact. The time is good to about a frame at 30 fps on the clips checked. A bat or ball model could do better later.
@@ -46,8 +46,8 @@ Every threshold lives in one place, `DEFAULT_PHASE_CONFIG`.
   Detected phases fed into the mechanics give every metric "ok". See `detect.test.ts`.
 
 - **Real 30 fps clips, checked frame by frame:**
-  - **A centre-field broadcast swing (left-handed):** stride start, load start and contact are within a frame of what the video shows; launch is at the frame where the hips visibly start to open; foot plant is at heel down.
-  - **A phone clip from in front of the hitter (left-handed):**
+  - **A broadcast swing filmed from the open side (left-handed):** stride start, load start and contact are within a frame of what the video shows; launch is at the frame where the hips visibly start to open; foot plant is at heel down.
+  - **A phone clip from the open side, with a person standing behind the hitter (left-handed):**
     - stance, stride start, foot plant (estimated, as above) and launch match the video
     - contact is within a frame (the swing spans only about 4 blurred frames at 30 fps)
     - before the net-turn anchor, the turn-around after the swing was picked instead of the swing

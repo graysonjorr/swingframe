@@ -24,7 +24,7 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 - [x] Phase 1: swing phases on a timeline with one-tap corrections, a right/left switch, and the metrics shown with their confidence
 - [x] Phase 1: hitters saved on the device (name, bats R/L/S) and swing tags (drill, pitch, timing, contact)
 - [x] Phase 1: save swings on the device (measurements, phases, tags and landmarks; never the video), history with delete, CSV export, JSON backup and restore
-- [ ] Phase 1: charts
+- [x] Phase 1: charts of turning speed, separation and hand speed with the phases marked, synced to the video
 - [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works
@@ -43,8 +43,9 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 6. **Check data quality** ([`src/pose/quality.ts`](src/pose/quality.ts)). Each warning shows the number that triggered it.
 7. **Find the swing and its phases** ([`src/phases/`](src/phases/README.md)), then compute the mechanics. The batting side comes from the hitter's profile, or for a switch hitter from the swing itself. A hint appears if the swing looks like the other side.
 8. **Tag the swing.** Drill, pitch type, timing and contact result are optional tap-chips. The drill carries over to the next clip, and pitch tags are hidden for tee work.
-9. **Save.** The swing record and the athlete's landmarks go to IndexedDB on the device; the video is never stored. History lists saved swings by hitter, and exports CSV or a JSON backup that restores on any browser.
-10. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
+9. **Chart it.** Turning speed (pelvis, torso, lead arm), hip–shoulder separation and hand speed are drawn against time from contact with [uPlot](https://github.com/leeoniya/uPlot), with the phases marked. Each peak label shows the same value as its tile. Tapping a chart moves the video there.
+10. **Save.** The swing record and the athlete's landmarks go to IndexedDB on the device; the video is never stored. History lists saved swings by hitter, and exports CSV or a JSON backup that restores on any browser.
+11. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
 
 ### Self-hosted model assets
 
@@ -109,4 +110,4 @@ Analysis code is kept as pure TypeScript, separate from the UI, so it can be uni
 
 ## License
 
-MIT. MediaPipe Tasks Vision and its models are Apache-2.0.
+MIT. MediaPipe Tasks Vision and its models are Apache-2.0; [uPlot](https://github.com/leeoniya/uPlot) is MIT; [idb](https://github.com/jakearchibald/idb) is ISC.

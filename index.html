@@ -325,6 +325,12 @@
         </p>
       </section>
 
+      <section id="charts-section" class="section" hidden aria-labelledby="charts-heading">
+        <h2 id="charts-heading">Charts</h2>
+        <div id="charts" class="charts"></div>
+        <p id="charts-note" class="note"></p>
+      </section>
+
       <section id="context-section" class="section" hidden aria-labelledby="context-heading">
         <h2 id="context-heading">Swing Context</h2>
         <div id="context-groups" class="context-groups"></div>
@@ -362,7 +368,10 @@
     </main>
 
     <footer class="footer">
-      <p>Pose estimation by MediaPipe (Apache-2.0). Single-camera measurements are estimates.</p>
+      <p>
+        Pose estimation by MediaPipe (Apache-2.0); charts by uPlot (MIT). Single-camera measurements
+        are estimates.
+      </p>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

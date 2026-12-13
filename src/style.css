@@ -1217,3 +1217,71 @@ button:disabled {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* ---------- Charts (uPlot) ---------- */
+.charts {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+.chart {
+  margin: 0;
+}
+.chart figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+.chart-title {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking);
+}
+.chart-about {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 300;
+}
+.chart .uplot {
+  font-family: inherit;
+}
+.chart .u-over {
+  cursor: pointer;
+}
+.chart .u-legend {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.chart .u-legend .u-series th {
+  font-weight: 400;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.chart .u-legend .u-series td {
+  min-width: 5.5rem;
+}
+.chart .u-legend .u-marker {
+  border-radius: 0;
+}
+.chart .u-legend.u-inline tr {
+  margin-right: 1.25rem;
+}
+.chart .u-legend .u-series > * {
+  padding: 2px 0;
+}
+.chart .u-legend .u-series th {
+  padding-right: 0.25rem;
+}
+.chart .u-legend .u-series th::after {
+  content: '';
+}
+.chart .uplot .u-cursor-x {
+  border-right: 1px solid var(--muted);
+}
+.chart .uplot .u-cursor-y {
+  display: none;
+}

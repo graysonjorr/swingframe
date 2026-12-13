@@ -22,6 +22,7 @@ import { VARIABLE_RATE_FRACTION, readVideoTiming } from '../video/mp4';
 import type { VideoTiming } from '../video/mp4';
 import { repeatedFraction } from '../video/repeats';
 import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
+import { ChartsView } from './charts-view';
 import { ContextView } from './context-view';
 import { HistoryView } from './history-view';
 import { HitterView } from './hitter-view';
@@ -245,7 +246,13 @@ export function startApp(): void {
     notes: $<HTMLUListElement>('metric-notes'),
     groups: $('metric-groups'),
   });
-  player.onFrameChange = (frame) => phasesView.highlight(frame);
+  const chartsSection = $('charts-section');
+  const chartsNote = $('charts-note');
+  const chartsView = new ChartsView($('charts'), (frame) => player.goToFrame(frame));
+  player.onFrameChange = (frame) => {
+    phasesView.highlight(frame);
+    chartsView.highlight(frame);
+  };
 
   const exposeForDebug = () => {
     // Handy for inspecting results in the dev console.
@@ -266,6 +273,8 @@ export function startApp(): void {
       phasesSection.hidden = true;
       metricsSection.hidden = true;
       contextSection.hidden = true;
+      chartsView.clear();
+      chartsSection.hidden = true;
       return;
     }
     const choice = chooseHandedness(userBats, hitter, track.swing?.handedness ?? null);
@@ -283,6 +292,14 @@ export function startApp(): void {
     phasesSection.hidden = false;
     metricsSection.hidden = false;
     contextSection.hidden = false;
+    // Visible before drawing, so the charts can measure their width.
+    chartsSection.hidden = false;
+    chartsSection.hidden = !chartsView.render(analysis, player.frameIndex);
+    const real = track.fps / track.timeScale;
+    chartsNote.textContent =
+      (real < 100
+        ? `At ${roundFps(real)} frames per second the lines join points ${Math.round(1000 / real)} ms apart, so true peaks can fall between frames. `
+        : '') + 'Hover or tap a chart to read values; tapping also moves the video there.';
     markChanged();
     exposeForDebug();
   }

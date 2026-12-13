@@ -8,7 +8,7 @@ import type { PhaseName } from '../model/types';
 import { PHASE_ORDER } from '../model/types';
 import { formatRelativeToContact } from './format';
 
-const SHORT: Record<PhaseName, string> = {
+export const PHASE_SHORT: Record<PhaseName, string> = {
   stance: 'ST',
   loadStart: 'LD',
   strideStart: 'SS',
@@ -92,7 +92,7 @@ export class PhasesView {
         const b = el(
           'button',
           `phase-mark${low ? ' low' : ''}${events[name]!.source === 'user' ? ' user' : ''}`,
-          SHORT[name],
+          PHASE_SHORT[name],
         );
         b.type = 'button';
         b.style.setProperty('--at', String(at));

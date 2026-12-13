@@ -1,6 +1,13 @@
+import {
+  chooseHandedness,
+  emptyContext,
+  handednessHint,
+  nextClipContext,
+} from '../analysis/context';
 import { analyzeSwing, phaseLabel } from '../analysis/swing';
 import type { PhaseCorrections, SwingAnalysis } from '../analysis/swing';
-import type { Handedness } from '../model/types';
+import type { Handedness, Player as Hitter } from '../model/types';
+import { SwingStore } from '../storage/db';
 import { analyzeVideo } from '../pose/analyze';
 import { autoSeed, candidateAtPoint, trackAthlete } from '../pose/athlete';
 import { createPoseLandmarker } from '../pose/landmarker';
@@ -14,6 +21,8 @@ import { VARIABLE_RATE_FRACTION, readVideoTiming } from '../video/mp4';
 import type { VideoTiming } from '../video/mp4';
 import { repeatedFraction } from '../video/repeats';
 import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
+import { ContextView } from './context-view';
+import { HitterView } from './hitter-view';
 import { MetricsView } from './metrics-view';
 import { PhasesView } from './phases-view';
 import { Player } from './player';
@@ -66,6 +75,35 @@ export function startApp(): void {
     viewButtons: [...document.querySelectorAll<HTMLButtonElement>('#view-toggle button')],
   });
 
+  // ——— hitter and swing context ———
+  let hitter: Hitter | null = null;
+  const hitterView = new HitterView(
+    {
+      select: $<HTMLSelectElement>('hitter-select'),
+      edit: $<HTMLButtonElement>('hitter-edit'),
+      hint: $('hitter-hint'),
+      form: $<HTMLFormElement>('hitter-form'),
+      formTitle: $('hitter-form-title'),
+      name: $<HTMLInputElement>('hitter-name'),
+      batsButtons: [...document.querySelectorAll<HTMLButtonElement>('#hitter-bats button')],
+      cancel: $<HTMLButtonElement>('hitter-cancel'),
+      error: $('hitter-error'),
+    },
+    (p) => {
+      hitter = p;
+      refreshAnalysis();
+    },
+  );
+  void SwingStore.open()
+    .catch((err: unknown) => {
+      console.warn('Local storage unavailable', err);
+      return null;
+    })
+    .then((store) => hitterView.load(store))
+    .catch((err: unknown) => console.error(err));
+  const contextSection = $('context-section');
+  const contextView = new ContextView($('context-groups'), emptyContext(), () => exposeForDebug());
+
   // ——— swing phases and mechanics ———
   const phasesSection = $('phases-section');
   const metricsSection = $('metrics-section');
@@ -103,6 +141,16 @@ export function startApp(): void {
   });
   player.onFrameChange = (frame) => phasesView.highlight(frame);
 
+  const exposeForDebug = () => {
+    // Handy for inspecting results in the dev console.
+    (window as unknown as { swingframe: unknown }).swingframe = {
+      track,
+      analysis,
+      hitter,
+      context: contextView.context,
+    };
+  };
+
   /** Re-run phases and mechanics for the current track, handedness and corrections. */
   function refreshAnalysis(): void {
     if (!track) {
@@ -111,26 +159,25 @@ export function startApp(): void {
       metricsView.clear();
       phasesSection.hidden = true;
       metricsSection.hidden = true;
+      contextSection.hidden = true;
       return;
     }
-    const bats = userBats ?? track.swing?.handedness ?? 'R';
+    const choice = chooseHandedness(userBats, hitter, track.swing?.handedness ?? null);
+    const bats = choice.handedness;
     analysis = analyzeSwing(track, bats, corrections);
     for (const b of batsButtons) {
       const on = b.dataset.bats === bats;
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     }
-    batsSource.textContent = userBats
-      ? 'Set by you'
-      : track.swing
-        ? 'Guessed from the swing — tap to change'
-        : 'No swing found — tap to choose';
+    batsSource.textContent = handednessHint(choice, hitter?.name ?? null);
+    batsSource.classList.toggle('warn', choice.mismatch);
     phasesView.render(analysis, track.realTimes, corrections, player.frameIndex);
     metricsView.render(analysis);
     phasesSection.hidden = false;
     metricsSection.hidden = false;
-    // Handy for inspecting results in the dev console.
-    (window as unknown as { swingframe: unknown }).swingframe = { track, analysis };
+    contextSection.hidden = false;
+    exposeForDebug();
   }
 
   for (const b of batsButtons) {
@@ -312,6 +359,7 @@ export function startApp(): void {
     slowmoSelect.disabled = busy;
     cancelButton.hidden = !busy;
     pickButton.disabled = busy;
+    hitterView.setDisabled(busy);
   };
 
   fileInput.addEventListener('change', () => {
@@ -326,6 +374,7 @@ export function startApp(): void {
     describeAthlete(null);
     showWarnings(null);
     resetSwingChoices();
+    contextView.set(nextClipContext(contextView.context));
     refreshAnalysis();
     resultsSection.hidden = true;
     video.src = objectUrl;

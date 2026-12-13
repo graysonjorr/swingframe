@@ -38,6 +38,42 @@
       <section class="section" aria-labelledby="upload-heading">
         <h2 id="upload-heading">Upload</h2>
 
+        <div class="hitter-panel">
+          <div class="setting">
+            <label class="setting-label" for="hitter-select">Hitter</label>
+            <span class="hitter-row">
+              <select id="hitter-select" aria-describedby="hitter-hint"></select>
+              <button id="hitter-edit" class="btn-outline small" type="button" hidden>Edit</button>
+            </span>
+            <span id="hitter-hint" class="setting-hint"></span>
+          </div>
+          <form id="hitter-form" class="hitter-form" hidden>
+            <p id="hitter-form-title" class="setting-label">New hitter</p>
+            <div class="hitter-form-fields">
+              <label class="hitter-name">
+                <span class="visually-hidden">Name</span>
+                <input
+                  id="hitter-name"
+                  type="text"
+                  maxlength="40"
+                  autocomplete="off"
+                  placeholder="Name or initials"
+                />
+              </label>
+              <div id="hitter-bats" class="segmented three" role="group" aria-label="Bats">
+                <button type="button" data-bats="R">Right</button>
+                <button type="button" data-bats="L">Left</button>
+                <button type="button" data-bats="S">Switch</button>
+              </div>
+            </div>
+            <p id="hitter-error" class="setting-hint warn" role="alert"></p>
+            <div class="hitter-form-actions">
+              <button class="btn-outline small" type="submit">Save</button>
+              <button id="hitter-cancel" class="btn-outline small" type="button">Cancel</button>
+            </div>
+          </form>
+        </div>
+
         <div class="tile-grid">
           <label class="action-tile">
             <input id="file-input" type="file" accept="video/*" />
@@ -283,6 +319,14 @@
         <p class="note">
           Estimates from one camera. Values marked “low” are shown with the reason; check them
           against the video before relying on them.
+        </p>
+      </section>
+
+      <section id="context-section" class="section" hidden aria-labelledby="context-heading">
+        <h2 id="context-heading">Swing Context</h2>
+        <div id="context-groups" class="context-groups"></div>
+        <p class="note">
+          Optional. Tap a tag again to clear it. The drill carries over to your next clip.
         </p>
       </section>
     </main>

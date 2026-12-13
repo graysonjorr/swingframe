@@ -1,3 +1,14 @@
 # ui/
 
-DOM/UI code: video player, skeleton overlay, charts, report view. No analysis logic lives here.
+DOM code only: views render state and report taps back to [`app.ts`](app.ts). The logic they show lives in `analysis/`, `metrics/` and `phases/`.
+
+| File                                 | What it does                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------- |
+| [`app.ts`](app.ts)                   | Wires everything together: file, clip setup, analysis, hitter, phases, metrics, tags. |
+| [`player.ts`](player.ts)             | Video player with frame stepping, scrubbing, slow playback and the athlete picker.    |
+| [`overlay.ts`](overlay.ts)           | Skeleton drawing.                                                                     |
+| [`hitter-view.ts`](hitter-view.ts)   | Hitter picker: choose, add, edit. Saved in IndexedDB; the last choice is remembered.  |
+| [`phases-view.ts`](phases-view.ts)   | Phase markers under the scrub bar and the phase list with Go / Set / Auto.            |
+| [`metrics-view.ts`](metrics-view.ts) | Headline metric tiles and the All Metrics panel, each with its confidence.            |
+| [`context-view.ts`](context-view.ts) | Swing tags as tap-chips; tapping a selected chip clears it.                           |
+| [`format.ts`](format.ts)             | Number, unit and label formatting.                                                    |

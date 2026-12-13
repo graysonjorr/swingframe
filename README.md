@@ -22,7 +22,8 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 - [x] Phase 1: automatic swing phase detection (stance → follow-through), checked on synthetic and real clips — see [src/phases/README.md](src/phases/README.md).
 - [x] Phase 1: frame rate read from the video file, slow-motion setting, warnings for screen recordings (repeated frames, variable frame rate)
 - [x] Phase 1: swing phases on a timeline with one-tap corrections, a right/left switch, and the metrics shown with their confidence
-- [ ] Phase 1: players and tags, history and backup, charts
+- [x] Phase 1: hitters saved on the device (name, bats R/L/S) and swing tags (drill, pitch, timing, contact)
+- [ ] Phase 1: history and backup, charts
 - [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works
@@ -39,7 +40,9 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
    - If the choice is wrong, tap "Wrong person?" and then tap the hitter. All detections are kept, so switching is instant.
 5. **Clean the signal** ([`src/signal/`](src/signal/README.md)). Brief left/right label mix-ups by the pose model are fixed, and longer ones are flagged. Gaps up to 30 ms are interpolated and drawn dashed. Every landmark coordinate is then smoothed with an 80 ms Savitzky–Golay filter weighted by landmark confidence. The README there gives the measured frequency response and explains why there is effectively no smoothing at 30 fps.
 6. **Check data quality** ([`src/pose/quality.ts`](src/pose/quality.ts)). Each warning shows the number that triggered it.
-7. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
+7. **Find the swing and its phases** ([`src/phases/`](src/phases/README.md)), then compute the mechanics. The batting side comes from the hitter's profile, or for a switch hitter from the swing itself. A hint appears if the swing looks like the other side.
+8. **Tag the swing.** Drill, pitch type, timing and contact result are optional tap-chips. The drill carries over to the next clip, and pitch tags are hidden for tee work.
+9. **Draw the overlay.** The skeleton is drawn from the stored results, so it is exact at every frame whether you're playing, scrubbing or stepping. Orange is the athlete's left side and blue the right. Faded or dashed bones mean low model confidence.
 
 ### Self-hosted model assets
 

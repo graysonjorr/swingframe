@@ -19,7 +19,7 @@ export const MAX_MISSING_FRACTION = 0.1;
 export const MIN_KEY_VISIBILITY = 0.6;
 
 /** Landmarks the v1 metrics depend on most. */
-const KEY_LANDMARKS = [
+export const KEY_LANDMARKS = [
   LM.left_shoulder,
   LM.right_shoulder,
   LM.left_hip,

@@ -4,6 +4,7 @@ import {
   handednessHint,
   nextClipContext,
 } from '../analysis/context';
+import { buildLandmarks, buildSwingRecord } from '../analysis/record';
 import { analyzeSwing, phaseLabel } from '../analysis/swing';
 import type { PhaseCorrections, SwingAnalysis } from '../analysis/swing';
 import type { Handedness, Player as Hitter } from '../model/types';
@@ -22,6 +23,7 @@ import type { VideoTiming } from '../video/mp4';
 import { repeatedFraction } from '../video/repeats';
 import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
 import { ContextView } from './context-view';
+import { HistoryView } from './history-view';
 import { HitterView } from './hitter-view';
 import { MetricsView } from './metrics-view';
 import { PhasesView } from './phases-view';
@@ -87,6 +89,7 @@ export function startApp(): void {
       name: $<HTMLInputElement>('hitter-name'),
       batsButtons: [...document.querySelectorAll<HTMLButtonElement>('#hitter-bats button')],
       cancel: $<HTMLButtonElement>('hitter-cancel'),
+      remove: $<HTMLButtonElement>('hitter-delete'),
       error: $('hitter-error'),
     },
     (p) => {
@@ -94,15 +97,118 @@ export function startApp(): void {
       refreshAnalysis();
     },
   );
+  const historyView = new HistoryView(
+    {
+      section: $('history-section'),
+      filter: $<HTMLSelectElement>('history-filter'),
+      count: $('history-count'),
+      list: $<HTMLOListElement>('history-list'),
+      empty: $('history-empty'),
+      exportCsv: $<HTMLButtonElement>('export-csv'),
+      backup: $<HTMLButtonElement>('backup-button'),
+      restore: $<HTMLInputElement>('restore-input'),
+      status: $('history-status'),
+      storageNote: $('storage-note'),
+    },
+    () => void hitterView.reload(),
+  );
+  hitterView.onListChanged = () => void historyView.refresh().then(syncSaved);
+  historyView.onChanged = () => void syncSaved();
+  let store: SwingStore | null = null;
   void SwingStore.open()
     .catch((err: unknown) => {
       console.warn('Local storage unavailable', err);
       return null;
     })
-    .then((store) => hitterView.load(store))
+    .then(async (s) => {
+      store = s;
+      await hitterView.load(s);
+      await historyView.load(s);
+      updateSaveBar();
+    })
     .catch((err: unknown) => console.error(err));
   const contextSection = $('context-section');
-  const contextView = new ContextView($('context-groups'), emptyContext(), () => exposeForDebug());
+  const contextView = new ContextView($('context-groups'), emptyContext(), () => {
+    markChanged();
+    exposeForDebug();
+  });
+
+  // ——— saving ———
+  const saveButton = $<HTMLButtonElement>('save-swing');
+  const saveStatus = $('save-status');
+  /** The stored copy of the swing on screen, if it has been saved. */
+  let saved: { id: string; createdAt: string; playerId: string } | null = null;
+  /** Something changed since the last save. */
+  let changedSinceSave = false;
+  let saving = false;
+
+  /** Forget the saved copy if it was deleted (with its hitter, or from History). */
+  async function syncSaved(): Promise<void> {
+    if (saved && store && !(await store.getSwing(saved.id))) {
+      saved = null;
+      changedSinceSave = false;
+    }
+    updateSaveBar();
+  }
+
+  function markChanged(): void {
+    if (saved) changedSinceSave = true;
+    updateSaveBar();
+  }
+
+  function updateSaveBar(): void {
+    const can = !!(store && hitter && track && analysis) && !saving;
+    let label = 'Save Swing';
+    let text = 'Saves the measurements, phases and tags on this device. The video isn’t saved.';
+    let enabled = can;
+    if (!store) text = 'Saving isn’t available in this browser (private browsing?).';
+    else if (!hitter) text = 'Choose a hitter at the top of the page to save this swing.';
+    else if (saved && !changedSinceSave) {
+      label = 'Saved';
+      text = 'Saved — see History below.';
+      enabled = false;
+    } else if (saved && saved.playerId !== hitter.id) {
+      label = 'Save Changes';
+      text = `Saved under another hitter. Saving moves it to ${hitter.name}.`;
+    } else if (saved) {
+      label = 'Save Changes';
+      text = 'You’ve changed this swing since saving it.';
+    }
+    saveButton.textContent = saving ? 'Saving…' : label;
+    saveButton.disabled = !enabled;
+    saveStatus.textContent = text;
+  }
+
+  saveButton.addEventListener('click', async () => {
+    if (!store || !hitter || !track || !analysis) return;
+    saving = true;
+    updateSaveBar();
+    try {
+      const record = buildSwingRecord({
+        player: hitter,
+        track,
+        analysis,
+        context: contextView.context,
+        warnings: currentWarnings(track),
+        videoDurationSec: Number.isFinite(video.duration) ? video.duration : 0,
+        existing: saved,
+      });
+      await store.saveSwing(record, buildLandmarks(record.id, track));
+      const first = !saved;
+      saved = { id: record.id, createdAt: record.createdAt, playerId: record.playerId };
+      changedSinceSave = false;
+      if (first) await historyView.requestPersistence();
+      await historyView.refresh();
+    } catch (err) {
+      console.error(err);
+      saveStatus.textContent = `Couldn’t save: ${err instanceof Error ? err.message : String(err)}`;
+      saving = false;
+      saveButton.disabled = false;
+      return;
+    }
+    saving = false;
+    updateSaveBar();
+  });
 
   // ——— swing phases and mechanics ———
   const phasesSection = $('phases-section');
@@ -177,6 +283,7 @@ export function startApp(): void {
     phasesSection.hidden = false;
     metricsSection.hidden = false;
     contextSection.hidden = false;
+    markChanged();
     exposeForDebug();
   }
 
@@ -192,6 +299,8 @@ export function startApp(): void {
   const resetSwingChoices = () => {
     userBats = null;
     corrections = {};
+    saved = null;
+    changedSinceSave = false;
   };
 
   let objectUrl: string | null = null;
@@ -230,27 +339,25 @@ export function startApp(): void {
     status.classList.toggle('error', isError);
   };
 
+  const currentWarnings = (t: PoseTrack) =>
+    assessQuality(t.frames, t.fps, t.gaps, {
+      timeScale: t.timeScale,
+      swappedFrames: t.swappedFrames,
+      uncertainLabelFrames: t.uncertainLabelFrames,
+      repeats: {
+        swing: t.swing
+          ? repeatedFraction(
+              t.rawFrames.slice(t.swing.fromIndex, t.swing.toIndex + 1).map((f) => f.pictureChange),
+            )
+          : null,
+        clip: repeatedFraction(t.rawFrames.map((f) => f.pictureChange)),
+      },
+      variableFps: t.variableFps,
+    });
+
   const showWarnings = (t: PoseTrack | null) => {
     warningsList.replaceChildren(
-      ...(t
-        ? assessQuality(t.frames, t.fps, t.gaps, {
-            timeScale: t.timeScale,
-            swappedFrames: t.swappedFrames,
-            uncertainLabelFrames: t.uncertainLabelFrames,
-            repeats: {
-              swing: t.swing
-                ? repeatedFraction(
-                    t.rawFrames
-                      .slice(t.swing.fromIndex, t.swing.toIndex + 1)
-                      .map((f) => f.pictureChange),
-                  )
-                : null,
-              clip: repeatedFraction(t.rawFrames.map((f) => f.pictureChange)),
-            },
-            variableFps: t.variableFps,
-          })
-        : []
-      ).map((w) => {
+      ...(t ? currentWarnings(t) : []).map((w) => {
         const li = document.createElement('li');
         li.className = w.level;
         const tag = document.createElement('span');

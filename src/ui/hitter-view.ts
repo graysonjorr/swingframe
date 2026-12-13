@@ -20,6 +20,7 @@ export interface HitterElements {
   name: HTMLInputElement;
   batsButtons: HTMLButtonElement[];
   cancel: HTMLButtonElement;
+  remove: HTMLButtonElement;
   error: HTMLElement;
 }
 
@@ -43,6 +44,8 @@ export class HitterView {
   private readonly el: HitterElements;
   private store: SwingStore | null = null;
   private readonly onChange: (player: Player | null) => void;
+  /** Called after a hitter is added, edited or deleted. */
+  onListChanged: () => void = () => undefined;
   private players: Player[] = [];
   private current: Player | null = null;
   /** The player being edited; null while adding a new one. */
@@ -70,6 +73,7 @@ export class HitterView {
     }
     el.name.addEventListener('input', () => (el.error.textContent = ''));
     el.cancel.addEventListener('click', () => this.closeForm());
+    el.remove.addEventListener('click', () => void this.remove());
     el.form.addEventListener('submit', (e) => {
       e.preventDefault();
       void this.save();
@@ -95,6 +99,13 @@ export class HitterView {
     this.el.select.disabled = false;
     const last = recall();
     this.choose(this.players.find((p) => p.id === last) ?? null);
+  }
+
+  /** Re-read hitters (after a restore), keeping the current choice if it still exists. */
+  async reload(): Promise<void> {
+    if (!this.store) return;
+    this.players = await this.store.listPlayers();
+    this.choose(this.players.find((p) => p.id === this.current?.id) ?? null);
   }
 
   setDisabled(disabled: boolean): void {
@@ -143,6 +154,7 @@ export class HitterView {
     this.el.name.value = player?.name ?? '';
     this.el.error.textContent = '';
     this.setFormBats(player?.bats ?? 'R');
+    this.el.remove.hidden = !player;
     this.el.form.hidden = false;
     this.el.name.focus();
   }
@@ -171,5 +183,19 @@ export class HitterView {
     this.players = await this.store.listPlayers();
     this.closeForm();
     this.choose(player);
+    this.onListChanged();
+  }
+
+  private async remove(): Promise<void> {
+    const player = this.editing;
+    if (!this.store || !player) return;
+    const n = (await this.store.listSwings(player.id)).length;
+    const swings = n === 0 ? '' : ` and their ${n} saved ${n === 1 ? 'swing' : 'swings'}`;
+    if (!confirm(`Delete ${player.name}${swings}? This can’t be undone.`)) return;
+    await this.store.deletePlayer(player.id);
+    this.players = await this.store.listPlayers();
+    this.closeForm();
+    this.choose(this.current?.id === player.id ? null : this.current);
+    this.onListChanged();
   }
 }

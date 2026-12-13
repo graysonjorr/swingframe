@@ -138,3 +138,14 @@ export function handednessHint(choice: HandednessChoice, playerName: string | nu
       return 'No swing found — tap to choose.';
   }
 }
+
+/** "BP · Fastball · Late · Solid" for a stored swing; empty if untagged. */
+export function tagSummary(r: Pick<SwingRecord, 'pitch' | 'timing' | 'contact'>): string {
+  const parts: string[] = [];
+  if (r.pitch.drillType) parts.push(DRILL_LABELS[r.pitch.drillType]);
+  if (r.pitch.pitchType && r.pitch.pitchType !== 'unknown')
+    parts.push(PITCH_LABELS[r.pitch.pitchType]);
+  if (r.timing.tag !== 'unknown') parts.push(TIMING_LABELS[r.timing.tag]);
+  if (r.contact.result !== 'unknown') parts.push(CONTACT_LABELS[r.contact.result]);
+  return parts.join(' · ');
+}

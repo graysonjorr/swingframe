@@ -11,4 +11,5 @@ DOM code only: views render state and report taps back to [`app.ts`](app.ts). Th
 | [`phases-view.ts`](phases-view.ts)   | Phase markers under the scrub bar and the phase list with Go / Set / Auto.            |
 | [`metrics-view.ts`](metrics-view.ts) | Headline metric tiles and the All Metrics panel, each with its confidence.            |
 | [`context-view.ts`](context-view.ts) | Swing tags as tap-chips; tapping a selected chip clears it.                           |
+| [`history-view.ts`](history-view.ts) | Saved swings by hitter, delete, CSV export, JSON backup and restore.                  |
 | [`format.ts`](format.ts)             | Number, unit and label formatting.                                                    |

@@ -70,6 +70,9 @@
             <div class="hitter-form-actions">
               <button class="btn-outline small" type="submit">Save</button>
               <button id="hitter-cancel" class="btn-outline small" type="button">Cancel</button>
+              <button id="hitter-delete" class="btn-outline small push-right" type="button" hidden>
+                Delete hitter
+              </button>
             </div>
           </form>
         </div>
@@ -328,6 +331,33 @@
         <p class="note">
           Optional. Tap a tag again to clear it. The drill carries over to your next clip.
         </p>
+        <div class="save-bar">
+          <button id="save-swing" class="btn-primary" type="button" disabled>Save Swing</button>
+          <span id="save-status" class="setting-hint" role="status"></span>
+        </div>
+      </section>
+
+      <section id="history-section" class="section" hidden aria-labelledby="history-heading">
+        <h2 id="history-heading">History</h2>
+        <div class="history-bar">
+          <label class="visually-hidden" for="history-filter">Show swings for</label>
+          <select id="history-filter"></select>
+          <span id="history-count" class="setting-hint"></span>
+        </div>
+        <p id="history-empty" class="history-empty">
+          No saved swings yet. Analyse a clip, choose the hitter and tap “Save Swing”.
+        </p>
+        <ol id="history-list" class="history-list"></ol>
+        <div class="history-actions">
+          <button id="export-csv" class="btn-outline small" type="button">Export CSV</button>
+          <button id="backup-button" class="btn-outline small" type="button">Back Up</button>
+          <label class="btn-outline small file-button">
+            Restore
+            <input id="restore-input" type="file" accept=".json,application/json" />
+          </label>
+        </div>
+        <p id="history-status" class="setting-hint" role="status"></p>
+        <p id="storage-note" class="note"></p>
       </section>
     </main>
 

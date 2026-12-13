@@ -1101,3 +1101,119 @@ button:disabled {
     padding: 1rem;
   }
 }
+
+/* ---------- Save and history ---------- */
+.push-right {
+  margin-left: auto;
+}
+.save-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-top: 1.5rem;
+}
+.history-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.history-bar select {
+  min-width: 12rem;
+}
+.history-empty {
+  padding: 1.5rem;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  font-weight: 300;
+}
+.history-list {
+  list-style: none;
+  border-top: 1px solid var(--black);
+}
+.history-list:empty {
+  display: none;
+}
+.history-item {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.history-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.history-when {
+  min-width: 0;
+  font-weight: 400;
+}
+.history-quality {
+  margin-right: 0.75rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking);
+  color: var(--muted);
+}
+.history-quality.poor {
+  color: var(--black);
+  font-weight: 500;
+}
+.history-head .btn-outline {
+  margin-left: auto;
+}
+.history-tags {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 300;
+}
+.history-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.history-metrics dt {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking);
+  color: var(--muted);
+}
+.history-metrics dd {
+  font-variant-numeric: tabular-nums;
+}
+.history-metrics dd.low::after {
+  content: ' low';
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking);
+  color: var(--muted);
+}
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.file-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.file-button:focus-within {
+  outline: 2px solid var(--black);
+  outline-offset: 3px;
+}
+@media (max-width: 768px) {
+  .history-metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

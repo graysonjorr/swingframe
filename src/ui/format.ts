@@ -93,28 +93,32 @@ export function showSequence(m: MechanicsResult): Shown {
   };
 }
 
-/** The headline tiles. */
-export const HEADLINE: (MetricSpec & { sub: string })[] = [
+/** The headline tiles; `short` labels the same value in the history list. */
+export const HEADLINE: (MetricSpec & { sub: string; short: string })[] = [
   {
     label: 'Hip–shoulder separation',
+    short: 'Separation',
     get: (m) => m.separation.peakDeg,
     unit: 'deg',
     sub: 'Peak, stride to contact',
   },
   {
     label: 'Pelvis speed',
+    short: 'Pelvis',
     get: (m) => m.angularVelocity.pelvisPeakDegPerSec,
     unit: 'degps',
     sub: 'Peak turning speed',
   },
   {
     label: 'Torso speed',
+    short: 'Torso',
     get: (m) => m.angularVelocity.torsoPeakDegPerSec,
     unit: 'degps',
     sub: 'Peak turning speed',
   },
   {
     label: 'Stride',
+    short: 'Stride',
     get: (m) => m.stride.normalized,
     unit: 'leg',
     digits: 2,
@@ -122,6 +126,7 @@ export const HEADLINE: (MetricSpec & { sub: string })[] = [
   },
   {
     label: 'Hand speed',
+    short: 'Hands',
     get: (m) => m.hands.peakSpeedMph,
     unit: 'mph',
     digits: 1,

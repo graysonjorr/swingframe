@@ -165,4 +165,49 @@ export class SwingStore {
   async getLandmarks(swingId: string): Promise<LandmarkBlob | undefined> {
     return this.db.get('landmarks', swingId);
   }
+
+  // ---------- backup ----------
+
+  /** Everything stored, for a backup file. Invalid swings are left out (and reported). */
+  async exportAll(): Promise<{
+    players: Player[];
+    swings: SwingRecord[];
+    landmarks: LandmarkBlob[];
+  }> {
+    const players = await this.listPlayers();
+    const swings = await this.listSwings();
+    const landmarks = await this.db.getAll('landmarks');
+    const ids = new Set(swings.map((s) => s.id));
+    return { players, swings, landmarks: landmarks.filter((l) => ids.has(l.swingId)) };
+  }
+
+  /**
+   * Write restored objects in one transaction (all or nothing). Objects with
+   * an id already on this device are replaced by the backup's copy.
+   */
+  async importAll(contents: {
+    players: readonly Player[];
+    swings: readonly SwingRecord[];
+    landmarks: readonly LandmarkBlob[];
+  }): Promise<{ players: number; swings: number; replacedSwings: number }> {
+    contents.players.forEach((p) => assertValidPlayer(p));
+    contents.swings.forEach((s) => assertValidSwing(s));
+    const tx = this.db.transaction(['players', 'swings', 'landmarks'], 'readwrite');
+    const swingStore = tx.objectStore('swings');
+    let replacedSwings = 0;
+    for (const s of contents.swings) {
+      if ((await swingStore.getKey(s.id)) !== undefined) replacedSwings++;
+    }
+    await Promise.all([
+      ...contents.players.map((p) => tx.objectStore('players').put(p)),
+      ...contents.swings.map((s) => swingStore.put(s)),
+      ...contents.landmarks.map((l) => tx.objectStore('landmarks').put(l)),
+    ]);
+    await tx.done;
+    return {
+      players: contents.players.length,
+      swings: contents.swings.length,
+      replacedSwings,
+    };
+  }
 }

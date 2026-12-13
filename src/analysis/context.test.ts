@@ -7,6 +7,7 @@ import {
   emptyContext,
   handednessHint,
   nextClipContext,
+  tagSummary,
   withDrill,
 } from './context';
 
@@ -101,5 +102,21 @@ describe('chooseHandedness', () => {
     expect(handednessHint(chooseHandedness('R', null, 'R'), null)).toBe('Set by you.');
     expect(handednessHint(chooseHandedness(null, null, 'R'), null)).toMatch(/Guessed/);
     expect(handednessHint(chooseHandedness(null, null, null), null)).toMatch(/No swing found/);
+  });
+});
+
+describe('tagSummary', () => {
+  it('lists the tags in chain order, skipping untagged ones', () => {
+    expect(tagSummary(contextToRecord(emptyContext()))).toBe('');
+    expect(
+      tagSummary(
+        contextToRecord({
+          drillType: 'bp',
+          pitchType: 'CH',
+          timing: 'unknown',
+          contact: 'barreled',
+        }),
+      ),
+    ).toBe('BP · Changeup · Barreled');
   });
 });

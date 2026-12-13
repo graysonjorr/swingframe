@@ -1,4 +1,5 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
+import { createFrameDiffer } from '../video/repeats';
 import { sampleTimes } from './frames';
 import type { NormalizedPoint, RawPoseFrame } from './types';
 
@@ -54,6 +55,7 @@ export async function analyzeVideo(
   const times = sampleTimes(video.duration, fps);
   const frames: RawPoseFrame[] = [];
   const baseMs = (lastTimestampMs.get(landmarker) ?? -1000) + 1000;
+  const pictureChange = createFrameDiffer();
 
   video.pause();
   for (let i = 0; i < times.length; i++) {
@@ -61,6 +63,7 @@ export async function analyzeVideo(
     const t = times[i]!;
     await seekTo(video, t);
 
+    const change = pictureChange(video);
     const tsMs = baseMs + t * 1000;
     const result = landmarker.detectForVideo(video, tsMs);
     lastTimestampMs.set(landmarker, tsMs);
@@ -68,6 +71,7 @@ export async function analyzeVideo(
     frames.push({
       index: i,
       timeSec: t,
+      pictureChange: change,
       candidates: result.landmarks.map((lm, p) => ({
         landmarks: copy(lm),
         worldLandmarks: copy(result.worldLandmarks[p] ?? []),

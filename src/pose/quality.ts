@@ -4,6 +4,7 @@
  */
 import type { Gap } from '../signal/gaps';
 import { realFps } from '../signal/time';
+import { MAX_REPEAT_FRACTION } from '../video/repeats';
 import { bodyBox } from './athlete';
 import { LM } from './skeleton';
 import type { PoseFrame } from './types';
@@ -38,7 +39,10 @@ export type QualityId =
   | 'gaps-filled'
   | 'low-confidence'
   | 'side-swaps'
-  | 'side-uncertain';
+  | 'side-uncertain'
+  | 'repeated-frames'
+  | 'repeated-frames-elsewhere'
+  | 'variable-fps';
 
 export interface QualityWarning {
   id: QualityId;
@@ -70,7 +74,17 @@ export function assessQuality(
     timeScale = 1,
     swappedFrames = 0,
     uncertainLabelFrames = 0,
-  }: { timeScale?: number; swappedFrames?: number; uncertainLabelFrames?: number } = {},
+    repeats,
+    variableFps,
+  }: {
+    timeScale?: number;
+    swappedFrames?: number;
+    uncertainLabelFrames?: number;
+    /** Fraction of frames repeating the previous picture: in the swing, and in the whole clip. */
+    repeats?: { swing: number | null; clip: number | null };
+    /** Slowest and fastest frame rates of a file whose frame rate varies. */
+    variableFps?: { min: number; max: number } | null;
+  } = {},
 ): QualityWarning[] {
   const warnings: QualityWarning[] = [];
   const found = frames.filter((f) => f.landmarks);
@@ -95,8 +109,41 @@ export function assessQuality(
       level: 'info',
       message:
         `Sampled at ${+captured.toFixed(1)} fps (${(1000 / captured).toFixed(0)} ms between frames). ` +
-        `Swing timing such as the kinematic sequence needs about ${MIN_TIMING_FPS}+ fps — use slo-mo.`,
+        `Swing timing such as the kinematic sequence needs about ${MIN_TIMING_FPS}+ fps — use slo-mo. ` +
+        `If this clip is slo-mo that plays slowed, set “Slow motion” above.`,
       value: captured,
+    });
+  }
+
+  if (repeats?.swing != null && repeats.swing > MAX_REPEAT_FRACTION) {
+    warnings.push({
+      id: 'repeated-frames',
+      level: 'warn',
+      message:
+        `${pct(repeats.swing)} of the frames during the swing repeat the picture before them — ` +
+        `typical of screen recordings and converted videos. The body moves in jumps, so speeds and ` +
+        `phase times are unreliable. Use the original video file.`,
+      value: repeats.swing,
+    });
+  } else if (repeats?.clip != null && repeats.clip > MAX_REPEAT_FRACTION) {
+    warnings.push({
+      id: 'repeated-frames-elsewhere',
+      level: 'info',
+      message:
+        `${pct(repeats.clip)} of the clip's frames repeat the picture before them (e.g. a replay), ` +
+        `but not during the swing.`,
+      value: repeats.clip,
+    });
+  }
+
+  if (variableFps) {
+    warnings.push({
+      id: 'variable-fps',
+      level: 'warn',
+      message:
+        `The file's frame rate varies (${Math.round(variableFps.min)}–${Math.round(variableFps.max)} fps), ` +
+        `typical of screen recordings, so frame timing is uneven. Use the original video file.`,
+      value: variableFps.max - variableFps.min,
     });
   }
 

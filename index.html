@@ -64,9 +64,39 @@
           </label>
         </div>
 
+        <div id="clip-setup" class="clip-setup" hidden>
+          <div class="settings-grid two">
+            <label class="setting">
+              <span class="setting-label">Frame rate of the file (fps)</span>
+              <input
+                id="fps-input"
+                type="number"
+                min="1"
+                max="480"
+                step="any"
+                value="30"
+                inputmode="decimal"
+              />
+              <span id="fps-source" class="setting-hint"></span>
+            </label>
+            <label class="setting">
+              <span class="setting-label">Slow motion</span>
+              <select id="slowmo-select">
+                <option value="1" selected>No — plays at real speed</option>
+                <option value="2">Yes — slowed 2×</option>
+                <option value="4">Yes — slowed 4×</option>
+                <option value="8">Yes — slowed 8×</option>
+                <option value="16">Yes — slowed 16×</option>
+              </select>
+              <span id="slowmo-hint" class="setting-hint"></span>
+            </label>
+          </div>
+          <p id="clip-summary" class="clip-summary"></p>
+        </div>
+
         <details class="settings">
           <summary>Analysis Settings</summary>
-          <div class="settings-grid">
+          <div class="settings-grid two">
             <label class="setting">
               <span class="setting-label">Model</span>
               <select id="model-select">
@@ -82,22 +112,9 @@
                 <option value="CPU">CPU only</option>
               </select>
             </label>
-            <label class="setting">
-              <span class="setting-label">Sample rate (fps)</span>
-              <input
-                id="fps-input"
-                type="number"
-                min="1"
-                max="480"
-                step="1"
-                value="30"
-                inputmode="numeric"
-              />
-            </label>
           </div>
           <p class="note">
-            Every sampled frame is analyzed one at a time, so nothing is skipped on slower devices.
-            Automatic frame-rate detection is coming soon.
+            Every frame is analyzed one at a time, so nothing is skipped on slower devices.
           </p>
         </details>
 

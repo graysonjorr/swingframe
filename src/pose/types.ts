@@ -1,3 +1,4 @@
+import type { SwingGuess } from '../phases/window';
 import type { Gap } from '../signal/gaps';
 
 /** A 2D landmark in normalized image coordinates (x, y in [0, 1], origin top-left). */
@@ -33,6 +34,12 @@ export interface RawPoseFrame {
   timeSec: number;
   /** Every person detected (up to the landmarker's numPoses), in MediaPipe's order. */
   candidates: PoseCandidate[];
+  /**
+   * How much the picture changed since the previous sampled frame (mean grey
+   * level change, 0–255; see src/video/repeats.ts). Null for the first frame
+   * or if pixels couldn't be read.
+   */
+  pictureChange?: number | null;
 }
 
 /** The tracked athlete's pose in one sampled frame. */
@@ -84,6 +91,14 @@ export interface PoseTrack {
   gaps: Gap[];
   /** null if nobody was detected anywhere in the clip. */
   seed: AthleteSeed | null;
+  /** Frame rate read from the file's header; null if it couldn't be read (e.g. WebM). */
+  fileFps: number | null;
+  /** Whether the sampling rate came from the file or was typed by the user. */
+  fpsSource: 'detected' | 'user';
+  /** Slowest and fastest frame rates, if the file's frame rate varies (screen recordings). */
+  variableFps: { min: number; max: number } | null;
+  /** Where the swing is and a first handedness guess (src/phases/window.ts); null if no swing found. */
+  swing: SwingGuess | null;
   /** Source video dimensions in pixels. */
   videoWidth: number;
   videoHeight: number;

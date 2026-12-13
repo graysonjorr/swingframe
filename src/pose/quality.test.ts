@@ -91,3 +91,25 @@ describe('assessQuality with gap analysis', () => {
     expect(w[1]!.message).toContain('14 frames');
   });
 });
+
+describe('assessQuality: video file checks', () => {
+  const frames = track(240, Array(20).fill([good]));
+  const idsWith = (opts: Parameters<typeof assessQuality>[3]) =>
+    ids(assessQuality(frames, 240, [], opts));
+
+  it('warns when frames repeat during the swing', () => {
+    const w = assessQuality(frames, 240, [], { repeats: { swing: 0.6, clip: 0.6 } });
+    expect(w.find((x) => x.id === 'repeated-frames')).toMatchObject({ level: 'warn', value: 0.6 });
+    expect(w.map((x) => x.id)).not.toContain('repeated-frames-elsewhere');
+  });
+
+  it('only notes repeats outside the swing (e.g. a replay)', () => {
+    expect(idsWith({ repeats: { swing: 0, clip: 0.38 } })).toEqual(['repeated-frames-elsewhere']);
+    expect(idsWith({ repeats: { swing: null, clip: 0.1 } })).toEqual([]);
+  });
+
+  it('warns about a variable frame rate', () => {
+    const w = assessQuality(frames, 240, [], { variableFps: { min: 20, max: 60 } });
+    expect(w.find((x) => x.id === 'variable-fps')!.message).toMatch(/20–60 fps/);
+  });
+});

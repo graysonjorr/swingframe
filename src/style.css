@@ -245,6 +245,28 @@ select {
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
+.settings-grid.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+.setting-hint {
+  font-size: 0.8rem;
+  font-weight: 300;
+  color: var(--muted);
+}
+.setting-hint.warn {
+  color: var(--black);
+  font-weight: 400;
+}
+.clip-summary {
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--black);
+  border-top: none;
+  font-size: 0.9rem;
+  font-weight: 300;
+}
+.clip-summary strong {
+  font-weight: 500;
+}
 .note {
   margin-top: 1rem;
   color: var(--muted);
@@ -678,7 +700,8 @@ button:disabled {
   .action-tile {
     padding: 2.25rem 1.5rem;
   }
-  .settings-grid {
+  .settings-grid,
+  .settings-grid.two {
     grid-template-columns: 1fr;
   }
   .setting {

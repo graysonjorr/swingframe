@@ -20,7 +20,8 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 - [x] Phase 1: left/right label glitch fixing, real-time handling for slo-mo, angle and peak tools, per-metric confidence
 - [x] Phase 1: swing metrics (rotation, separation, kinematic sequence, knee, stride, head, hands) with per-metric confidence, tested on a synthetic 3D swing — see [METRICS.md](METRICS.md). Not shown in the app yet.
 - [x] Phase 1: automatic swing phase detection (stance → follow-through), checked on synthetic and real clips — see [src/phases/README.md](src/phases/README.md). Not shown in the app yet.
-- [ ] Phase 1: slo-mo detection, metrics display and charts
+- [x] Phase 1: frame rate read from the video file, slow-motion setting, warnings for screen recordings (repeated frames, variable frame rate)
+- [ ] Phase 1: metrics display, phase timeline, players and tags, history, charts
 - [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works
@@ -71,6 +72,7 @@ src/
   model/    swing record schema, validation, migrations         (Phase 1)
   metrics/  joint angles, separation, velocities, sequence      (Phase 1)
   phases/   swing phase detection                               (Phase 1)
+  video/    frame rate from the file, slow motion, repeat check (Phase 1)
   rules/    coach-defined flags                                 (Phase 2)
   storage/  IndexedDB persistence, CSV export                   (Phase 1)
   ui/       player, overlay, charts, report view
@@ -83,7 +85,8 @@ Analysis code is kept as pure TypeScript, separate from the UI, so it can be uni
 - **Tracking can't follow camera cuts.** In broadcast clips, the athlete is marked "not found" after a cut instead of jumping to someone else. Coach-filmed clips from one fixed camera don't have this problem.
 
 - **Single 2D camera.** The 3D "world" landmarks are inferred by the model, not measured. Rotation angles from them are estimates.
-- **Frame rate is not detected yet.** The sample rate defaults to 30 fps. Some slow-motion clips exported from iPhone Photos have the slow-down baked in, so their nominal frame rate doesn't match their capture rate. Phase 1 will deal with this.
+- **Slow motion is set by hand.** The frame rate is read from MP4/MOV files (WebM files ask you to check it). An original slo-mo file holds every captured frame and needs nothing. A slo-mo clip that was exported or re-encoded at 30 fps has the slow-down baked in, and nothing in the file says so reliably, so you choose "slowed 8×" (or whichever applies). Clips that are slowed only in the middle are fine as long as the swing is in the slow part.
+- **Screen recordings don't work.** They repeat frames and often vary their frame rate, so the body appears to jump. The app warns when this happens during the swing. Use the original video file.
 - **Motion blur.** Hands and wrists blur near contact, and confidence drops there. The overlay shows this by fading those bones instead of hiding it.
 - **Timing precision is limited by frame rate.** At 30 fps each frame is about 33 ms apart, much coarser than the timing gaps in a kinematic sequence. Use 120–240 fps slo-mo for timing metrics.
 - **Seek accuracy varies by browser.** Some browsers and codecs seek to the nearest keyframe. Sampling mid-frame reduces this but may not remove it entirely.

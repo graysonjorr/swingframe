@@ -3,7 +3,13 @@ import { autoSeed, candidateAtPoint, trackAthlete } from '../pose/athlete';
 import { createPoseLandmarker } from '../pose/landmarker';
 import type { DelegatePreference, LoadedLandmarker, PoseModel } from '../pose/landmarker';
 import { assessQuality } from '../pose/quality';
+import { findSwing } from '../phases/window';
 import { cleanPoseFrames } from '../signal/pose';
+import { clipSettings, clipSummary, fpsHint, roundFps, slowMoHint } from '../video/clip';
+import type { ClipSettings } from '../video/clip';
+import { VARIABLE_RATE_FRACTION, readVideoTiming } from '../video/mp4';
+import type { VideoTiming } from '../video/mp4';
+import { repeatedFraction } from '../video/repeats';
 import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
 import { Player } from './player';
 
@@ -22,6 +28,11 @@ export function startApp(): void {
   const modelSelect = $<HTMLSelectElement>('model-select');
   const delegateSelect = $<HTMLSelectElement>('delegate-select');
   const fpsInput = $<HTMLInputElement>('fps-input');
+  const clipSetup = $('clip-setup');
+  const fpsSourceText = $('fps-source');
+  const slowmoSelect = $<HTMLSelectElement>('slowmo-select');
+  const slowmoHintText = $('slowmo-hint');
+  const clipSummaryText = $('clip-summary');
   const analyzeButton = $<HTMLButtonElement>('analyze-button');
   const cancelButton = $<HTMLButtonElement>('cancel-button');
   const progress = $('progress');
@@ -55,6 +66,31 @@ export function startApp(): void {
   let abort: AbortController | null = null;
   let track: PoseTrack | null = null;
   let picking = false;
+  /** Frame timing read from the current file's header (null: unreadable). */
+  let timing: VideoTiming | null = null;
+  /** Guards against a slow header read finishing after another file was chosen. */
+  let fileToken = 0;
+
+  /** Read the clip controls, update their hints, and return the settings (null if invalid). */
+  const readClipSetup = (): ClipSettings | null => {
+    const fps = Number(fpsInput.value);
+    const slow = Number(slowmoSelect.value);
+    const valid = Number.isFinite(fps) && fps >= 1 && fps <= 480;
+    const hint = fpsHint(timing, fps);
+    fpsSourceText.textContent = valid ? hint.text : 'Enter a frame rate between 1 and 480.';
+    fpsSourceText.classList.toggle('warn', !valid || hint.warn);
+    const settings = valid ? clipSettings(timing, fps, slow) : null;
+    slowmoHintText.textContent = slowMoHint(settings?.fileFps ?? null, slow);
+    clipSummaryText.textContent = settings ? clipSummary(settings) : '';
+    return settings;
+  };
+
+  const describeSampling = (t: PoseTrack) => {
+    const real = t.fps / t.timeScale;
+    stat('stat-frames-sub').textContent =
+      `Sampled at ${roundFps(t.fps)} fps` +
+      (t.timeScale !== 1 ? ` · ${roundFps(real)} real fps (slowed ${1 / t.timeScale}×)` : '');
+  };
 
   const setStatus = (text: string, isError = false) => {
     status.textContent = text;
@@ -68,6 +104,17 @@ export function startApp(): void {
             timeScale: t.timeScale,
             swappedFrames: t.swappedFrames,
             uncertainLabelFrames: t.uncertainLabelFrames,
+            repeats: {
+              swing: t.swing
+                ? repeatedFraction(
+                    t.rawFrames
+                      .slice(t.swing.fromIndex, t.swing.toIndex + 1)
+                      .map((f) => f.pictureChange),
+                  )
+                : null,
+              clip: repeatedFraction(t.rawFrames.map((f) => f.pictureChange)),
+            },
+            variableFps: t.variableFps,
           })
         : []
       ).map((w) => {
@@ -111,6 +158,7 @@ export function startApp(): void {
       | 'realTimes'
       | 'swappedFrames'
       | 'uncertainLabelFrames'
+      | 'swing'
     >,
     seed: AthleteSeed | null,
     keepPosition = false,
@@ -128,6 +176,12 @@ export function startApp(): void {
       gaps: clean.gaps,
       swappedFrames: clean.swappedFrames,
       uncertainLabelFrames: clean.uncertainFrames,
+      swing: findSwing({
+        filled: clean.filled,
+        realTimes: clean.realTimes,
+        videoWidth: base.videoWidth,
+        videoHeight: base.videoHeight,
+      }),
     };
     // Handy for inspecting results in the dev console.
     (window as unknown as { swingframe: unknown }).swingframe = { track };
@@ -170,6 +224,7 @@ export function startApp(): void {
     modelSelect.disabled = busy;
     delegateSelect.disabled = busy;
     fpsInput.disabled = busy;
+    slowmoSelect.disabled = busy;
     cancelButton.hidden = !busy;
     pickButton.disabled = busy;
   };
@@ -188,6 +243,18 @@ export function startApp(): void {
     resultsSection.hidden = true;
     video.src = objectUrl;
     fileName.textContent = file.name;
+    // Frame rate from the file header (MP4/MOV); only the header is read.
+    timing = null;
+    slowmoSelect.value = '1';
+    clipSetup.hidden = false;
+    fpsSourceText.textContent = 'Reading the frame rate…';
+    const token = ++fileToken;
+    void readVideoTiming(file).then((t) => {
+      if (token !== fileToken) return;
+      timing = t;
+      fpsInput.value = String(t ? roundFps(t.fps) : 30);
+      readClipSetup();
+    });
     playerSection.hidden = false;
     setStatus('Loading video…');
     analyzeButton.disabled = true;
@@ -220,12 +287,30 @@ export function startApp(): void {
     return loaded;
   }
 
+  fpsInput.addEventListener('input', () => {
+    readClipSetup();
+    if (track && Number(fpsInput.value) !== track.fps) {
+      setStatus('Frame rate changed — tap “Analyze Swing” to run it again.');
+    }
+  });
+
+  // Slow motion only changes how video time maps to real time: the frames
+  // already analysed stay valid, so timing is recalculated without re-running.
+  slowmoSelect.addEventListener('change', () => {
+    const settings = readClipSetup();
+    if (!track || !settings) return;
+    applyTrack({ ...track, timeScale: settings.timeScale }, track.seed, true);
+    describeSampling(track);
+    setStatus('Slow motion updated — timing recalculated.');
+  });
+
   analyzeButton.addEventListener('click', async () => {
-    const fps = Number(fpsInput.value);
-    if (!Number.isFinite(fps) || fps < 1 || fps > 480) {
-      setStatus('Sample rate must be between 1 and 480 fps.', true);
+    const settings = readClipSetup();
+    if (!settings) {
+      setStatus('Frame rate must be between 1 and 480 fps.', true);
       return;
     }
+    const fps = settings.sampleFps;
     abort = new AbortController();
     setBusy(true);
     progress.hidden = false;
@@ -264,15 +349,19 @@ export function startApp(): void {
         videoHeight: video.videoHeight,
         model: lm.model,
         delegate: lm.delegate,
-        // Slo-mo exports need the capture rate; the control for it arrives with
-        // the tagging UI (Step E). Until then clips are treated as real time.
-        timeScale: 1,
+        timeScale: settings.timeScale,
+        fileFps: settings.fileFps,
+        fpsSource: settings.fpsSource,
+        variableFps:
+          timing && timing.offRateFraction > VARIABLE_RATE_FRACTION
+            ? { min: timing.minFps, max: timing.maxFps }
+            : null,
       };
       applyTrack(base, autoSeed(rawFrames, base.videoWidth / base.videoHeight));
 
       const people = Math.max(0, ...rawFrames.map((f) => f.candidates.length));
       stat('stat-frames').textContent = String(rawFrames.length);
-      stat('stat-frames-sub').textContent = `Sampled at ${fps} fps`;
+      describeSampling(track!);
       stat('stat-people').textContent = String(people);
       stat('stat-time').textContent = `${secs.toFixed(1)}s`;
       stat('stat-time-sub').textContent = `${lm.model} model · ${lm.delegate}`;

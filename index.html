@@ -414,6 +414,51 @@
         </div>
       </section>
 
+      <section id="send-section" class="section" hidden aria-labelledby="send-heading">
+        <h2 id="send-heading">Send to Player</h2>
+        <p class="send-intro">
+          Pictures of the frames you drew on, plus a summary card with the numbers and your note.
+          They’re made on this phone and go only where you send them.
+        </p>
+        <div class="send-box">
+          <p class="setting-label">Frames</p>
+          <ul id="send-frame-list" class="send-frame-list"></ul>
+          <p id="send-empty" class="setting-hint" hidden>
+            No frames yet. Draw on a frame, or add one below.
+          </p>
+          <div class="send-add" role="group" aria-label="Add a frame">
+            <span class="setting-label">Add</span>
+            <button id="send-add-current" class="btn-outline small" type="button">
+              This frame
+            </button>
+            <button id="send-add-footplant" class="btn-outline small" type="button">
+              Foot plant
+            </button>
+            <button id="send-add-contact" class="btn-outline small" type="button">Contact</button>
+          </div>
+          <div class="send-options">
+            <label class="toggle"
+              ><input id="send-skeleton" type="checkbox" checked /> Skeleton</label
+            >
+            <label class="toggle"
+              ><input id="send-card" type="checkbox" checked /> Summary card</label
+            >
+          </div>
+        </div>
+        <div class="save-bar">
+          <button id="send-make" class="btn-primary" type="button">Make Pictures</button>
+          <span id="send-status" class="setting-hint" role="status"></span>
+        </div>
+        <div id="send-preview" class="send-preview"></div>
+        <div id="send-actions" class="save-bar" hidden>
+          <button id="send-share" class="btn-primary" type="button">Share</button>
+          <button id="send-download" class="btn-outline" type="button">Download</button>
+        </div>
+        <p class="note">
+          These pictures show the player. Send them only to the player or their parents.
+        </p>
+      </section>
+
       <section id="history-section" class="section" hidden aria-labelledby="history-heading">
         <h2 id="history-heading">History</h2>
         <div class="history-bar">

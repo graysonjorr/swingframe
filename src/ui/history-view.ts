@@ -8,7 +8,7 @@ import { APP_VERSION } from '../model/version';
 import { makeBackup, parseBackup } from '../storage/backup';
 import { swingsToCsv } from '../storage/csv';
 import type { SwingStore } from '../storage/db';
-import { HEADLINE, showMetric } from './format';
+import { HEADLINE, QUALITY_TEXT, showMetric } from './format';
 
 export interface HistoryElements {
   section: HTMLElement;
@@ -22,12 +22,6 @@ export interface HistoryElements {
   status: HTMLElement;
   storageNote: HTMLElement;
 }
-
-const QUALITY_TEXT: Record<SwingRecord['quality']['overall'], string> = {
-  good: 'Good data',
-  fair: 'Fair data',
-  poor: 'Poor data',
-};
 
 const today = () => new Date().toISOString().slice(0, 10);
 

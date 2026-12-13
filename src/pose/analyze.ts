@@ -22,7 +22,7 @@ export interface AnalyzeOptions {
 const lastTimestampMs = new WeakMap<PoseLandmarker, number>();
 
 /** Seek and resolve once the new frame is ready to read. */
-function seekTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
+export function seekTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const onSeeked = () => {
       cleanup();

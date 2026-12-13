@@ -58,6 +58,8 @@ export class AnnotateView {
   onGoTo: (frame: number) => void = () => undefined;
   /** Called to pause the video when drawing starts. */
   onPause: () => void = () => undefined;
+  /** Called after any drawing is added, changed or removed. */
+  onDrawingsChange: () => void = () => undefined;
 
   private readonly el: AnnotateElements;
   private readonly ctx: CanvasRenderingContext2D;
@@ -81,6 +83,7 @@ export class AnnotateView {
       this.render();
       this.renderMarks();
       this.syncToolbar();
+      this.onDrawingsChange();
     };
 
     new ResizeObserver(() => this.resize()).observe(el.stage);

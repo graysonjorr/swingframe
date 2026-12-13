@@ -232,3 +232,10 @@ export const ALL_METRICS: MetricGroup[] = [
     ],
   },
 ];
+
+/** The stored data-quality grade, as shown to people. */
+export const QUALITY_TEXT: Record<'good' | 'fair' | 'poor', string> = {
+  good: 'Good data',
+  fair: 'Fair data',
+  poor: 'Poor data',
+};

@@ -7,6 +7,7 @@ DOM code only: views render state and report taps back to [`app.ts`](app.ts). Th
 | [`app.ts`](app.ts)                     | Wires everything together: file, clip setup, analysis, hitter, phases, metrics, tags.                                         |
 | [`player.ts`](player.ts)               | Video player with frame stepping, scrubbing, slow playback and the athlete picker.                                            |
 | [`annotate-view.ts`](annotate-view.ts) | Draw mode: drawing layer over the video, toolbar, marks under the scrub bar for frames with drawings.                         |
+| [`send-view.ts`](send-view.ts)         | Send to Player: choose frames, make the pictures, preview, share or download.                                                 |
 | [`overlay.ts`](overlay.ts)             | Skeleton drawing.                                                                                                             |
 | [`hitter-view.ts`](hitter-view.ts)     | Hitter picker: choose, add, edit. Saved in IndexedDB; the last choice is remembered.                                          |
 | [`phases-view.ts`](phases-view.ts)     | Phase markers under the scrub bar and the phase list with Go / Set / Auto.                                                    |

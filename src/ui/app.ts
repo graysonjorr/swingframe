@@ -29,6 +29,7 @@ import { HistoryView } from './history-view';
 import { HitterView } from './hitter-view';
 import { MetricsView } from './metrics-view';
 import { PhasesView } from './phases-view';
+import { SendView } from './send-view';
 import { Player } from './player';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -160,6 +161,7 @@ export function startApp(): void {
   }
 
   function markChanged(): void {
+    sendView.changed();
     if (saved) changedSinceSave = true;
     updateSaveBar();
   }
@@ -279,6 +281,53 @@ export function startApp(): void {
     if (drawing && picking) setPicking(false);
     pickButton.disabled = drawing;
   };
+  const sendView = new SendView(
+    {
+      section: $('send-section'),
+      list: $<HTMLUListElement>('send-frame-list'),
+      empty: $('send-empty'),
+      addCurrent: $<HTMLButtonElement>('send-add-current'),
+      addFootPlant: $<HTMLButtonElement>('send-add-footplant'),
+      addContact: $<HTMLButtonElement>('send-add-contact'),
+      skeleton: $<HTMLInputElement>('send-skeleton'),
+      card: $<HTMLInputElement>('send-card'),
+      make: $<HTMLButtonElement>('send-make'),
+      status: $('send-status'),
+      preview: $('send-preview'),
+      actions: $('send-actions'),
+      share: $<HTMLButtonElement>('send-share'),
+      download: $<HTMLButtonElement>('send-download'),
+    },
+    video,
+    {
+      currentFrame: () => player.frameIndex,
+      goToFrame: (frame) => player.goToFrame(frame),
+      data: () => {
+        if (!track || !analysis) return null;
+        const t = track;
+        const a = analysis;
+        return {
+          fps: t.fps,
+          realTimes: t.realTimes,
+          phases: a.phases,
+          annotations: annotateView.store.list,
+          skeletonAt: (f) => t.smoothed[f]?.landmarks ?? null,
+          record: () =>
+            buildSwingRecord({
+              player: hitter ?? { id: 'unsaved' },
+              track: t,
+              analysis: a,
+              context: contextView.context,
+              warnings: currentWarnings(t),
+              videoDurationSec: Number.isFinite(video.duration) ? video.duration : 0,
+              existing: saved,
+            }),
+          name: hitter?.name ?? 'Player',
+        };
+      },
+    },
+  );
+  annotateView.onDrawingsChange = () => sendView.changed();
   player.onFrameChange = (frame) => {
     phasesView.highlight(frame);
     chartsView.highlight(frame);
@@ -307,6 +356,7 @@ export function startApp(): void {
       contextSection.hidden = true;
       chartsView.clear();
       chartsSection.hidden = true;
+      sendView.refresh();
       return;
     }
     const choice = chooseHandedness(userBats, hitter, track.swing?.handedness ?? null);
@@ -474,7 +524,10 @@ export function startApp(): void {
     };
     player.setTrack(track, { keepPosition });
     // Same frames (athlete re-picked, slow motion changed): drawings stay.
-    if (!keepPosition) annotateView.reset(track.frames.length);
+    if (!keepPosition) {
+      annotateView.reset(track.frames.length);
+      sendView.reset();
+    }
     describeAthlete(track);
     showWarnings(track);
     refreshAnalysis();

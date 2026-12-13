@@ -19,7 +19,8 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 - [x] Phase 1: swing record schema, on-device storage (IndexedDB) and CSV export — no UI yet
 - [x] Phase 1: left/right label glitch fixing, real-time handling for slo-mo, angle and peak tools, per-metric confidence
 - [x] Phase 1: swing metrics (rotation, separation, kinematic sequence, knee, stride, head, hands) with per-metric confidence, tested on a synthetic 3D swing — see [METRICS.md](METRICS.md). Not shown in the app yet.
-- [ ] Phase 1: phase detection, slo-mo detection, metrics display and charts
+- [x] Phase 1: automatic swing phase detection (stance → follow-through), checked on synthetic and real clips — see [src/phases/README.md](src/phases/README.md). Not shown in the app yet.
+- [ ] Phase 1: slo-mo detection, metrics display and charts
 - [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works

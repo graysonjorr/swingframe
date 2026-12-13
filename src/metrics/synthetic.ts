@@ -43,6 +43,8 @@ export interface SwingSpec {
   /** Hand path angle (degrees) on a circle of `handRadiusM` around the chest. */
   handDeg: Profile;
   handRadiusM: number;
+  /** Hands drifting back, away from the pitcher, during the load, metres. */
+  handLoadM: Profile;
   /** Head displacement toward the pitcher and downward, metres. */
   headTowardM: Profile;
   headDownM: Profile;
@@ -123,6 +125,7 @@ export function swingSpec(over: Partial<SwingSpec> = {}): SwingSpec {
     strideM: zero,
     handDeg: zero,
     handRadiusM: 0.6,
+    handLoadM: zero,
     headTowardM: zero,
     headDownM: zero,
     visibility: 0.95,
@@ -161,7 +164,7 @@ function rightHandedWorld(s: SwingSpec, t: number): Vec3[] {
   const rKnee = knee(rHip, rAnk, 20);
   const lElbow = add(lSh, scale(dirH(s.armDeg(t)), 0.3));
   const rElbow = add(rSh, v3(0, 0.25, -0.05));
-  const hands = add(v3(0, -0.3, -0.2), scale(dirH(s.handDeg(t)), s.handRadiusM));
+  const hands = add(v3(-s.handLoadM(t), -0.3, -0.2), scale(dirH(s.handDeg(t)), s.handRadiusM));
   const nose = v3(s.headTowardM(t), -0.75 + s.headDownM(t), -0.08);
 
   pts[LM.left_hip] = lHip;
@@ -276,6 +279,7 @@ export function fullSwingSpec(over: Partial<SwingSpec> = {}): SwingSpec {
     leadKneeFlexionDeg: (t) => 35 - 20 * smoothstep(0.6, 0.8)(t),
     strideM: (t) => 0.45 * smoothstep(0.35, 0.6)(t),
     handDeg: pulse(120, 0.78, 0.03),
+    handLoadM: (t) => 0.08 * smoothstep(0.25, 0.4)(t),
     headTowardM: (t) => 0.04 * smoothstep(0.3, 0.7)(t),
     headDownM: (t) => 0.02 * smoothstep(0.5, 0.8)(t),
     ...over,

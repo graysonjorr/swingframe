@@ -33,6 +33,9 @@ export class Player {
   private view: SkeletonView = 'smoothed';
   /** Set while the user is choosing the athlete: receives the tapped point. */
   private onPick: ((frameIndex: number, x: number, y: number) => void) | null = null;
+  /** Called with the frame index whenever the frame on screen changes. */
+  onFrameChange: ((frameIndex: number) => void) | null = null;
+  private lastIndex = -1;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly el: PlayerElements;
 
@@ -142,6 +145,10 @@ export class Player {
     this.ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const idx = this.currentIndex(time);
+    if (idx !== this.lastIndex) {
+      this.lastIndex = idx;
+      this.onFrameChange?.(idx);
+    }
     const frames = this.view === 'smoothed' ? this.track?.smoothed : this.track?.frames;
     const frame = idx >= 0 ? frames?.[idx] : undefined;
     if (frame && this.track) {
@@ -163,6 +170,11 @@ export class Player {
     } else {
       this.el.readout.textContent = this.track ? '–' : 'Not analyzed yet';
     }
+  }
+
+  /** Pause and show sampled frame `index`. */
+  goToFrame(index: number): void {
+    this.seekToFrame(index);
   }
 
   private seekToFrame(index: number): void {

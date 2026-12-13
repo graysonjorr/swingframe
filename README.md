@@ -18,10 +18,11 @@ A free, browser-based baseball swing analyzer. Upload a swing video and get a po
 - [x] Phase 1: short-gap filling and confidence-weighted Savitzky–Golay smoothing, with a Raw / Smoothed view
 - [x] Phase 1: swing record schema, on-device storage (IndexedDB) and CSV export — no UI yet
 - [x] Phase 1: left/right label glitch fixing, real-time handling for slo-mo, angle and peak tools, per-metric confidence
-- [x] Phase 1: swing metrics (rotation, separation, kinematic sequence, knee, stride, head, hands) with per-metric confidence, tested on a synthetic 3D swing — see [METRICS.md](METRICS.md). Not shown in the app yet.
-- [x] Phase 1: automatic swing phase detection (stance → follow-through), checked on synthetic and real clips — see [src/phases/README.md](src/phases/README.md). Not shown in the app yet.
+- [x] Phase 1: swing metrics (rotation, separation, kinematic sequence, knee, stride, head, hands) with per-metric confidence, tested on a synthetic 3D swing — see [METRICS.md](METRICS.md).
+- [x] Phase 1: automatic swing phase detection (stance → follow-through), checked on synthetic and real clips — see [src/phases/README.md](src/phases/README.md).
 - [x] Phase 1: frame rate read from the video file, slow-motion setting, warnings for screen recordings (repeated frames, variable frame rate)
-- [ ] Phase 1: metrics display, phase timeline, players and tags, history, charts
+- [x] Phase 1: swing phases on a timeline with one-tap corrections, a right/left switch, and the metrics shown with their confidence
+- [ ] Phase 1: players and tags, history and backup, charts
 - [ ] Phase 2: coach rules/flags, comparison view, history and export
 
 ## How it works

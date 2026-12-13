@@ -1,3 +1,6 @@
+import { analyzeSwing, phaseLabel } from '../analysis/swing';
+import type { PhaseCorrections, SwingAnalysis } from '../analysis/swing';
+import type { Handedness } from '../model/types';
 import { analyzeVideo } from '../pose/analyze';
 import { autoSeed, candidateAtPoint, trackAthlete } from '../pose/athlete';
 import { createPoseLandmarker } from '../pose/landmarker';
@@ -11,6 +14,8 @@ import { VARIABLE_RATE_FRACTION, readVideoTiming } from '../video/mp4';
 import type { VideoTiming } from '../video/mp4';
 import { repeatedFraction } from '../video/repeats';
 import type { AthleteSeed, PoseTrack, RawPoseFrame } from '../pose/types';
+import { MetricsView } from './metrics-view';
+import { PhasesView } from './phases-view';
 import { Player } from './player';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -58,8 +63,89 @@ export function startApp(): void {
     speed: $<HTMLSelectElement>('speed-select'),
     readout: $('frame-readout'),
     skeletonToggle: $<HTMLInputElement>('skeleton-toggle'),
-    viewButtons: [...document.querySelectorAll<HTMLButtonElement>('.segmented button')],
+    viewButtons: [...document.querySelectorAll<HTMLButtonElement>('#view-toggle button')],
   });
+
+  // ——— swing phases and mechanics ———
+  const phasesSection = $('phases-section');
+  const metricsSection = $('metrics-section');
+  const batsButtons = [...document.querySelectorAll<HTMLButtonElement>('#bats-toggle button')];
+  const batsSource = $('bats-source');
+  /** Handedness chosen by the user; null = use the guess from the swing. */
+  let userBats: Handedness | null = null;
+  /** Phases the user set by hand (frame indices). */
+  let corrections: PhaseCorrections = {};
+  let analysis: SwingAnalysis | null = null;
+
+  const phasesView = new PhasesView(
+    { marks: $('phase-marks'), list: $<HTMLOListElement>('phase-list'), review: $('phase-review') },
+    {
+      goTo: (frame) => player.goToFrame(frame),
+      set: (name) => {
+        const i = player.frameIndex;
+        if (i < 0) return;
+        corrections = { ...corrections, [name]: i };
+        refreshAnalysis();
+        setStatus(`${phaseLabel(name)} set to frame ${i + 1}.`);
+      },
+      reset: (name) => {
+        corrections = { ...corrections };
+        delete corrections[name];
+        refreshAnalysis();
+        setStatus(`${phaseLabel(name)} back to automatic.`);
+      },
+    },
+  );
+  const metricsView = new MetricsView({
+    tiles: $('metric-tiles'),
+    notes: $<HTMLUListElement>('metric-notes'),
+    groups: $('metric-groups'),
+  });
+  player.onFrameChange = (frame) => phasesView.highlight(frame);
+
+  /** Re-run phases and mechanics for the current track, handedness and corrections. */
+  function refreshAnalysis(): void {
+    if (!track) {
+      analysis = null;
+      phasesView.clear();
+      metricsView.clear();
+      phasesSection.hidden = true;
+      metricsSection.hidden = true;
+      return;
+    }
+    const bats = userBats ?? track.swing?.handedness ?? 'R';
+    analysis = analyzeSwing(track, bats, corrections);
+    for (const b of batsButtons) {
+      const on = b.dataset.bats === bats;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    batsSource.textContent = userBats
+      ? 'Set by you'
+      : track.swing
+        ? 'Guessed from the swing — tap to change'
+        : 'No swing found — tap to choose';
+    phasesView.render(analysis, track.realTimes, corrections, player.frameIndex);
+    metricsView.render(analysis);
+    phasesSection.hidden = false;
+    metricsSection.hidden = false;
+    // Handy for inspecting results in the dev console.
+    (window as unknown as { swingframe: unknown }).swingframe = { track, analysis };
+  }
+
+  for (const b of batsButtons) {
+    b.addEventListener('click', () => {
+      userBats = b.dataset.bats as Handedness;
+      refreshAnalysis();
+      setStatus(`Hitter set to bat ${userBats === 'R' ? 'right' : 'left'}-handed.`);
+    });
+  }
+
+  /** Forget per-swing choices (new file or new analysis). */
+  const resetSwingChoices = () => {
+    userBats = null;
+    corrections = {};
+  };
 
   let objectUrl: string | null = null;
   let loaded: (LoadedLandmarker & { pref: DelegatePreference }) | null = null;
@@ -183,11 +269,10 @@ export function startApp(): void {
         videoHeight: base.videoHeight,
       }),
     };
-    // Handy for inspecting results in the dev console.
-    (window as unknown as { swingframe: unknown }).swingframe = { track };
     player.setTrack(track, { keepPosition });
     describeAthlete(track);
     showWarnings(track);
+    refreshAnalysis();
   };
 
   const setPicking = (on: boolean) => {
@@ -240,6 +325,8 @@ export function startApp(): void {
     player.setTrack(null);
     describeAthlete(null);
     showWarnings(null);
+    resetSwingChoices();
+    refreshAnalysis();
     resultsSection.hidden = true;
     video.src = objectUrl;
     fileName.textContent = file.name;
@@ -322,6 +409,8 @@ export function startApp(): void {
     player.setTrack(null);
     describeAthlete(null);
     showWarnings(null);
+    resetSwingChoices();
+    refreshAnalysis();
 
     try {
       const lm = await getLandmarker(

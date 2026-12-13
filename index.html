@@ -180,6 +180,7 @@
           aria-label="Frame"
           disabled
         />
+        <div id="phase-marks" class="phase-marks" hidden></div>
 
         <div class="transport">
           <button id="prev-frame" class="transport-btn" type="button" aria-label="Previous frame">
@@ -230,7 +231,7 @@
         <div class="readout">
           <span id="frame-readout">–</span>
           <div class="readout-controls">
-            <div class="segmented" role="group" aria-label="Skeleton data">
+            <div id="view-toggle" class="segmented" role="group" aria-label="Skeleton data">
               <button type="button" data-view="raw">Raw</button>
               <button type="button" data-view="smoothed">Smoothed</button>
             </div>
@@ -250,6 +251,38 @@
           <span class="swatch left"></span> Athlete's left
           <span class="swatch right"></span> Athlete's right
           <span class="legend-note">Faded = low confidence</span>
+        </p>
+      </section>
+
+      <section id="phases-section" class="section" hidden aria-labelledby="phases-heading">
+        <h2 id="phases-heading">Swing Phases</h2>
+        <div class="hitter-bar">
+          <span class="setting-label">Bats</span>
+          <div id="bats-toggle" class="segmented" role="group" aria-label="Bats">
+            <button type="button" data-bats="R">Right</button>
+            <button type="button" data-bats="L">Left</button>
+          </div>
+          <span id="bats-source" class="setting-hint"></span>
+        </div>
+        <div id="phase-review" class="review" hidden></div>
+        <ol id="phase-list" class="phase-list"></ol>
+        <p class="note">
+          To correct a phase, step the player to the right frame and tap “Set”. Metrics update
+          straight away.
+        </p>
+      </section>
+
+      <section id="metrics-section" class="section" hidden aria-labelledby="metrics-heading">
+        <h2 id="metrics-heading">Mechanics</h2>
+        <div id="metric-tiles" class="metric-tiles"></div>
+        <ul id="metric-notes" class="warnings" hidden></ul>
+        <details class="settings all-metrics">
+          <summary>All Metrics</summary>
+          <div id="metric-groups" class="metric-groups"></div>
+        </details>
+        <p class="note">
+          Estimates from one camera. Values marked “low” are shown with the reason; check them
+          against the video before relying on them.
         </p>
       </section>
     </main>

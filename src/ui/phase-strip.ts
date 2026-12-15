@@ -48,22 +48,39 @@ export function stripItems(phases: PhaseEvents, realTimes: readonly number[]): S
 
 export interface PhaseStripData {
   phases: PhaseEvents;
+  /** Phases the coach set by hand (these get an "Auto" button). */
+  corrected: ReadonlySet<PhaseName>;
   realTimes: readonly number[];
   fps: number;
   skeletonAt: (frame: number) => NormalizedPoint[] | null;
+}
+
+export interface PhaseStripActions {
+  goTo: (frame: number) => void;
+  /** Set this phase to the frame on screen. */
+  set: (phase: PhaseName) => void;
+  /** Go back to the automatic frame for this phase. */
+  reset: (phase: PhaseName) => void;
+}
+
+interface Tile {
+  phase: PhaseName;
+  frame: number | null;
+  item: HTMLLIElement;
+  canvas: HTMLCanvasElement;
+  set: HTMLButtonElement;
 }
 
 export class PhaseStripView {
   private readonly root: HTMLElement;
   private readonly list: HTMLOListElement;
   private readonly skeletonToggle: HTMLInputElement;
-  private readonly goTo: (frame: number) => void;
+  private readonly actions: PhaseStripActions;
   /** Hidden copy of the clip, used only for grabbing stills. */
   private readonly video: HTMLVideoElement;
   /** Plain video stills by frame index (no skeleton), reused across re-renders. */
   private stills = new Map<number, HTMLCanvasElement>();
-  private tiles: { frame: number | null; button: HTMLButtonElement; canvas: HTMLCanvasElement }[] =
-    [];
+  private tiles: Tile[] = [];
   private data: PhaseStripData | null = null;
   /** Bumped on every render/clear so a slow grab for old data is dropped. */
   private token = 0;
@@ -73,12 +90,12 @@ export class PhaseStripView {
 
   constructor(
     el: { root: HTMLElement; list: HTMLOListElement; skeletonToggle: HTMLInputElement },
-    goTo: (frame: number) => void,
+    actions: PhaseStripActions,
   ) {
     this.root = el.root;
     this.list = el.list;
     this.skeletonToggle = el.skeletonToggle;
-    this.goTo = goTo;
+    this.actions = actions;
     this.video = document.createElement('video');
     this.video.muted = true;
     this.video.playsInline = true;
@@ -115,8 +132,8 @@ export class PhaseStripView {
     const token = ++this.token;
     this.data = data;
     const items = stripItems(data.phases, data.realTimes);
-    this.tiles = items.map((item) => this.tile(item));
-    this.list.replaceChildren(...this.tiles.map((t) => t.button.parentElement!));
+    this.tiles = items.map((item) => this.tile(item, data.corrected.has(item.phase)));
+    this.list.replaceChildren(...this.tiles.map((t) => t.item));
     this.list.classList.toggle('portrait', this.video.videoHeight > this.video.videoWidth);
     this.root.hidden = false;
     this.current = -1;
@@ -143,16 +160,20 @@ export class PhaseStripView {
     }
   }
 
-  /** Mark the tiles on the frame being shown, and keep the first one in view. */
+  /**
+   * Mark the tiles on the frame being shown and keep the first one in view.
+   * "Set" is off where the phase is already on this frame.
+   */
   highlight(frame: number): void {
     if (frame === this.current) return;
     this.current = frame;
     let first: HTMLElement | null = null;
     for (const t of this.tiles) {
       const on = t.frame != null && t.frame === frame;
-      t.button.classList.toggle('current', on);
-      t.button.setAttribute('aria-current', on ? 'true' : 'false');
-      if (on && !first) first = t.button.parentElement;
+      t.item.classList.toggle('current', on);
+      t.item.setAttribute('aria-current', on ? 'true' : 'false');
+      t.set.disabled = on || frame < 0;
+      if (on && !first) first = t.item;
     }
     if (first) {
       // Scroll the strip only, never the page.
@@ -161,8 +182,9 @@ export class PhaseStripView {
     }
   }
 
-  private tile(item: StripItem) {
+  private tile(item: StripItem, corrected: boolean): Tile {
     const li = document.createElement('li');
+    li.className = 'strip-item';
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `strip-tile${item.frame == null ? ' missing' : ''}`;
@@ -193,10 +215,31 @@ export class PhaseStripView {
     button.append(canvas, name, when);
     if (item.frame != null) {
       const f = item.frame;
-      button.addEventListener('click', () => this.goTo(f));
+      button.addEventListener('click', () => this.actions.goTo(f));
     }
-    li.append(button);
-    return { frame: item.frame, button, canvas };
+
+    const actions = document.createElement('span');
+    actions.className = 'strip-actions';
+    const set = document.createElement('button');
+    set.type = 'button';
+    set.className = 'chip strip-set';
+    set.textContent = 'Set';
+    set.title = 'Use the frame on screen';
+    set.setAttribute('aria-label', `Set ${item.label} to the frame on screen`);
+    set.addEventListener('click', () => this.actions.set(item.phase));
+    actions.append(set);
+    if (corrected) {
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'chip strip-set';
+      reset.textContent = 'Auto';
+      reset.title = 'Go back to the automatic frame';
+      reset.setAttribute('aria-label', `Use the automatic ${item.label}`);
+      reset.addEventListener('click', () => this.actions.reset(item.phase));
+      actions.append(reset);
+    }
+    li.append(button, actions);
+    return { phase: item.phase, frame: item.frame, item: li, canvas, set };
   }
 
   private async grab(frame: number, fps: number): Promise<HTMLCanvasElement> {

@@ -7,7 +7,7 @@ import {
 import { buildLandmarks, buildSwingRecord } from '../analysis/record';
 import { analyzeSwing, phaseLabel } from '../analysis/swing';
 import type { PhaseCorrections, SwingAnalysis } from '../analysis/swing';
-import type { Handedness, Player as Hitter } from '../model/types';
+import type { Handedness, PhaseName, Player as Hitter } from '../model/types';
 import { SwingStore } from '../storage/db';
 import { analyzeVideo } from '../pose/analyze';
 import { autoSeed, candidateAtPoint, trackAthlete } from '../pose/athlete';
@@ -232,24 +232,26 @@ export function startApp(): void {
   let corrections: PhaseCorrections = {};
   let analysis: SwingAnalysis | null = null;
 
+  /** Shared by the phase list and the phase frame strip. */
+  const phaseActions = {
+    goTo: (frame: number) => player.goToFrame(frame),
+    set: (name: PhaseName) => {
+      const i = player.frameIndex;
+      if (i < 0) return;
+      corrections = { ...corrections, [name]: i };
+      refreshAnalysis();
+      setStatus(`${phaseLabel(name)} set to frame ${i + 1}.`);
+    },
+    reset: (name: PhaseName) => {
+      corrections = { ...corrections };
+      delete corrections[name];
+      refreshAnalysis();
+      setStatus(`${phaseLabel(name)} back to automatic.`);
+    },
+  };
   const phasesView = new PhasesView(
     { marks: $('phase-marks'), list: $<HTMLOListElement>('phase-list'), review: $('phase-review') },
-    {
-      goTo: (frame) => player.goToFrame(frame),
-      set: (name) => {
-        const i = player.frameIndex;
-        if (i < 0) return;
-        corrections = { ...corrections, [name]: i };
-        refreshAnalysis();
-        setStatus(`${phaseLabel(name)} set to frame ${i + 1}.`);
-      },
-      reset: (name) => {
-        corrections = { ...corrections };
-        delete corrections[name];
-        refreshAnalysis();
-        setStatus(`${phaseLabel(name)} back to automatic.`);
-      },
-    },
+    phaseActions,
   );
   const phaseStrip = new PhaseStripView(
     {
@@ -257,7 +259,7 @@ export function startApp(): void {
       list: $<HTMLOListElement>('phase-strip-list'),
       skeletonToggle: $<HTMLInputElement>('skeleton-toggle'),
     },
-    (frame) => player.goToFrame(frame),
+    phaseActions,
   );
   const metricsView = new MetricsView({
     tiles: $('metric-tiles'),
@@ -385,6 +387,7 @@ export function startApp(): void {
     phaseStrip.render(
       {
         phases: analysis.phases,
+        corrected: new Set(Object.keys(corrections) as PhaseName[]),
         realTimes: t.realTimes,
         fps: t.fps,
         skeletonAt: (f) => t.smoothed[f]?.landmarks ?? null,

@@ -1540,6 +1540,8 @@ button:disabled {
 }
 .strip-list li {
   flex: none;
+  display: flex;
+  flex-direction: column;
   scroll-snap-align: start;
   border-right: 1px solid var(--rule);
 }
@@ -1554,7 +1556,7 @@ button:disabled {
   gap: 0.2rem;
   width: min-content;
   min-width: 7.5rem;
-  height: 100%;
+  flex: 1;
   padding: 0.5rem;
   border: none;
   border-radius: 0;
@@ -1568,14 +1570,34 @@ button:disabled {
 .strip-tile:hover:not(:disabled) {
   background: var(--hover);
 }
-.strip-tile.current,
-.strip-tile.current:hover:not(:disabled) {
+.strip-item.current,
+.strip-item.current .strip-tile,
+.strip-item.current .strip-tile:hover:not(:disabled) {
   background: var(--black);
   color: var(--white);
 }
-.strip-tile.current .strip-when,
-.strip-tile.current .src {
+.strip-item.current .strip-when,
+.strip-item.current .src {
   color: rgba(255, 255, 255, 0.8);
+}
+.strip-actions {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0 0.5rem 0.5rem;
+}
+.strip-set {
+  min-height: 30px;
+  padding: 0 0.7rem;
+  font-size: 0.62rem;
+}
+.strip-set:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.strip-item.current .strip-set {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--white);
 }
 .strip-still {
   display: block;

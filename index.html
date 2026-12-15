@@ -35,503 +35,460 @@
         <p class="subline">Videos are processed on this device and never uploaded.</p>
       </header>
 
-      <div class="workspace">
-        <div class="col col-rail">
-          <section class="section" aria-labelledby="upload-heading">
-            <h2 id="upload-heading">Upload</h2>
+      <section class="section" aria-labelledby="upload-heading">
+        <h2 id="upload-heading">Upload</h2>
 
-            <div class="hitter-panel">
-              <div class="setting">
-                <label class="setting-label" for="hitter-select">Hitter</label>
-                <span class="hitter-row">
-                  <select id="hitter-select" aria-describedby="hitter-hint"></select>
-                  <button id="hitter-edit" class="btn-outline small" type="button" hidden>
-                    Edit
-                  </button>
-                </span>
-                <span id="hitter-hint" class="setting-hint"></span>
-              </div>
-              <form id="hitter-form" class="hitter-form" hidden>
-                <p id="hitter-form-title" class="setting-label">New hitter</p>
-                <div class="hitter-form-fields">
-                  <label class="hitter-name">
-                    <span class="visually-hidden">Name</span>
-                    <input
-                      id="hitter-name"
-                      type="text"
-                      maxlength="40"
-                      autocomplete="off"
-                      placeholder="Name or initials"
-                    />
-                  </label>
-                  <div id="hitter-bats" class="segmented three" role="group" aria-label="Bats">
-                    <button type="button" data-bats="R">Right</button>
-                    <button type="button" data-bats="L">Left</button>
-                    <button type="button" data-bats="S">Switch</button>
-                  </div>
-                </div>
-                <p id="hitter-error" class="setting-hint warn" role="alert"></p>
-                <div class="hitter-form-actions">
-                  <button class="btn-outline small" type="submit">Save</button>
-                  <button id="hitter-cancel" class="btn-outline small" type="button">Cancel</button>
-                  <button
-                    id="hitter-delete"
-                    class="btn-outline small push-right"
-                    type="button"
-                    hidden
-                  >
-                    Delete hitter
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            <div class="tile-grid">
-              <label class="action-tile">
-                <input id="file-input" type="file" accept="video/*" />
-                <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect
-                    x="2"
-                    y="6"
-                    width="14"
-                    height="12"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  />
-                  <path
-                    d="M16 10.5 L22 7 V17 L16 13.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linejoin="miter"
-                  />
-                </svg>
-                <span class="tile-label">Choose Swing Video</span>
-                <span id="file-name" class="tile-sub">Slo-mo, side view, whole body in frame</span>
-              </label>
-            </div>
-
-            <div id="clip-setup" class="clip-setup" hidden>
-              <div class="settings-grid two">
-                <label class="setting">
-                  <span class="setting-label">Frame rate of the file (fps)</span>
-                  <input
-                    id="fps-input"
-                    type="number"
-                    min="1"
-                    max="480"
-                    step="any"
-                    value="30"
-                    inputmode="decimal"
-                  />
-                  <span id="fps-source" class="setting-hint"></span>
-                </label>
-                <label class="setting">
-                  <span class="setting-label">Slow motion</span>
-                  <select id="slowmo-select">
-                    <option value="1" selected>No — plays at real speed</option>
-                    <option value="2">Yes — slowed 2×</option>
-                    <option value="4">Yes — slowed 4×</option>
-                    <option value="8">Yes — slowed 8×</option>
-                    <option value="16">Yes — slowed 16×</option>
-                  </select>
-                  <span id="slowmo-hint" class="setting-hint"></span>
-                </label>
-              </div>
-              <p id="clip-summary" class="clip-summary"></p>
-            </div>
-
-            <details class="settings">
-              <summary>Analysis Settings</summary>
-              <div class="settings-grid two">
-                <label class="setting">
-                  <span class="setting-label">Model</span>
-                  <select id="model-select">
-                    <option value="lite">Lite — fastest</option>
-                    <option value="full" selected>Full — balanced</option>
-                    <option value="heavy">Heavy — most accurate</option>
-                  </select>
-                </label>
-                <label class="setting">
-                  <span class="setting-label">Processor</span>
-                  <select id="delegate-select">
-                    <option value="auto" selected>Auto — GPU, CPU fallback</option>
-                    <option value="CPU">CPU only</option>
-                  </select>
-                </label>
-              </div>
-              <p class="note">
-                Every frame is analyzed one at a time, so nothing is skipped on slower devices.
-              </p>
-            </details>
-
-            <div class="actions">
-              <button id="analyze-button" class="btn-primary" type="button" disabled>
-                Analyze Swing
-              </button>
-              <button id="cancel-button" class="btn-outline" type="button" hidden>Cancel</button>
-            </div>
-
-            <div id="progress" class="progress" hidden>
-              <div class="progress-header">
-                <span class="progress-label">Analyzing</span>
-                <span id="progress-values" class="progress-values"></span>
-              </div>
-              <div class="progress-bar-bg">
-                <div id="progress-bar" class="progress-bar-fill"></div>
-              </div>
-            </div>
-            <p id="status" class="status" role="status" aria-live="polite"></p>
-          </section>
-
-          <section id="results-section" class="section" hidden aria-labelledby="summary-heading">
-            <h2 id="summary-heading">Summary</h2>
-            <div class="stats-grid">
-              <div class="stat-card">
-                <h3>Frames Analyzed</h3>
-                <p id="stat-frames" class="stat-number">–</p>
-                <p id="stat-frames-sub" class="stat-sub"></p>
-              </div>
-              <div class="stat-card">
-                <h3>Athlete Found</h3>
-                <p id="stat-athlete" class="stat-number">–</p>
-                <p id="stat-athlete-sub" class="stat-sub"></p>
-              </div>
-              <div class="stat-card">
-                <h3>People Detected</h3>
-                <p id="stat-people" class="stat-number">–</p>
-                <p class="stat-sub">Most in one frame</p>
-              </div>
-              <div class="stat-card">
-                <h3>Analysis Time</h3>
-                <p id="stat-time" class="stat-number">–</p>
-                <p id="stat-time-sub" class="stat-sub"></p>
-              </div>
-            </div>
-            <ul id="warnings" class="warnings" hidden></ul>
-          </section>
-
-          <section id="history-section" class="section" hidden aria-labelledby="history-heading">
-            <h2 id="history-heading">History</h2>
-            <div class="history-bar">
-              <label class="visually-hidden" for="history-filter">Show swings for</label>
-              <select id="history-filter"></select>
-              <span id="history-count" class="setting-hint"></span>
-            </div>
-            <p id="history-empty" class="history-empty">
-              No saved swings yet. Analyse a clip, choose the hitter and tap “Save Swing”.
-            </p>
-            <ol id="history-list" class="history-list"></ol>
-            <div class="history-actions">
-              <button id="export-csv" class="btn-outline small" type="button">Export CSV</button>
-              <button id="backup-button" class="btn-outline small" type="button">Back Up</button>
-              <label class="btn-outline small file-button">
-                Restore
-                <input id="restore-input" type="file" accept=".json,application/json" />
-              </label>
-            </div>
-            <p id="history-status" class="setting-hint" role="status"></p>
-            <p id="storage-note" class="note"></p>
-          </section>
-        </div>
-
-        <div class="col col-main">
-          <section id="player-section" class="section" hidden aria-labelledby="playback-heading">
-            <h2 id="playback-heading">Playback</h2>
-            <div id="stage" class="stage">
-              <video id="video" playsinline muted preload="auto"></video>
-              <canvas id="overlay" aria-hidden="true"></canvas>
-              <canvas id="annotations" class="annotations" aria-label="Coach drawings"></canvas>
-            </div>
-
-            <div id="phase-strip" class="phase-strip" hidden>
-              <p class="strip-head">
-                <span class="setting-label">Phase frames</span>
-                <span class="setting-hint">Tap one to jump there.</span>
-              </p>
-              <ol id="phase-strip-list" class="strip-list" aria-label="Swing phase frames"></ol>
-            </div>
-
-            <div class="annotate-bar">
-              <button
-                id="draw-toggle"
-                class="btn-outline small draw-toggle"
-                type="button"
-                aria-pressed="false"
-                disabled
-              >
-                Draw
-              </button>
-              <span class="setting-hint">Pause on a frame and draw on it for the player.</span>
-            </div>
-            <div id="draw-toolbar" class="draw-toolbar" hidden>
-              <div class="draw-row" role="group" aria-label="Drawing tool">
-                <button type="button" class="chip" data-tool="select">Select</button>
-                <button type="button" class="chip" data-tool="line">Line</button>
-                <button type="button" class="chip" data-tool="arrow">Arrow</button>
-                <button type="button" class="chip" data-tool="angle">Angle</button>
-                <button type="button" class="chip" data-tool="circle">Circle</button>
-                <button type="button" class="chip" data-tool="box">Box</button>
-                <button type="button" class="chip" data-tool="pen">Pen</button>
-                <button type="button" class="chip" data-tool="text">Text</button>
-              </div>
-              <div class="draw-row">
-                <div class="swatches" role="group" aria-label="Colour">
-                  <button
-                    type="button"
-                    class="swatch-btn"
-                    data-color="yellow"
-                    aria-label="Yellow"
-                  ></button>
-                  <button
-                    type="button"
-                    class="swatch-btn"
-                    data-color="red"
-                    aria-label="Red"
-                  ></button>
-                  <button
-                    type="button"
-                    class="swatch-btn"
-                    data-color="white"
-                    aria-label="White"
-                  ></button>
-                </div>
-                <button id="draw-pin" type="button" class="chip" title="Show on every frame">
-                  Pin
-                </button>
-                <button id="draw-undo" type="button" class="chip">Undo</button>
-                <button id="draw-delete" type="button" class="chip">Delete</button>
-                <button id="draw-clear" type="button" class="chip">Clear frame</button>
-                <button id="draw-done" type="button" class="btn-outline small push-right">
-                  Done
-                </button>
-              </div>
-              <label id="draw-text-row" class="draw-text-row" hidden>
-                <span class="setting-label">Text</span>
+        <div class="hitter-panel">
+          <div class="setting">
+            <label class="setting-label" for="hitter-select">Hitter</label>
+            <span class="hitter-row">
+              <select id="hitter-select" aria-describedby="hitter-hint"></select>
+              <button id="hitter-edit" class="btn-outline small" type="button" hidden>Edit</button>
+            </span>
+            <span id="hitter-hint" class="setting-hint"></span>
+          </div>
+          <form id="hitter-form" class="hitter-form" hidden>
+            <p id="hitter-form-title" class="setting-label">New hitter</p>
+            <div class="hitter-form-fields">
+              <label class="hitter-name">
+                <span class="visually-hidden">Name</span>
                 <input
-                  id="draw-text"
+                  id="hitter-name"
                   type="text"
-                  maxlength="80"
+                  maxlength="40"
                   autocomplete="off"
-                  placeholder="Type the text"
+                  placeholder="Name or initials"
                 />
               </label>
-              <p id="draw-hint" class="setting-hint"></p>
-            </div>
-
-            <input
-              id="scrub"
-              class="scrub"
-              type="range"
-              min="0"
-              max="0"
-              value="0"
-              step="1"
-              aria-label="Frame"
-              disabled
-            />
-            <div id="phase-marks" class="phase-marks" hidden></div>
-            <div id="annotation-marks" class="annotation-marks" hidden></div>
-
-            <div class="transport">
-              <button
-                id="prev-frame"
-                class="transport-btn"
-                type="button"
-                aria-label="Previous frame"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M7 5 V19 M19 5 L9 12 L19 19 Z"
-                    fill="currentColor"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  />
-                </svg>
-              </button>
-              <button
-                id="play-pause"
-                class="transport-btn play"
-                type="button"
-                aria-label="Play"
-                data-playing="false"
-              >
-                <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 4 L20 12 L7 20 Z" fill="currentColor" />
-                </svg>
-                <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z" fill="currentColor" />
-                </svg>
-              </button>
-              <button id="next-frame" class="transport-btn" type="button" aria-label="Next frame">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M17 5 V19 M5 5 L15 12 L5 19 Z"
-                    fill="currentColor"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  />
-                </svg>
-              </button>
-              <label class="transport-select">
-                <span class="visually-hidden">Playback speed</span>
-                <select id="speed-select">
-                  <option value="1">1×</option>
-                  <option value="0.5">0.5×</option>
-                  <option value="0.25" selected>0.25×</option>
-                  <option value="0.1">0.1×</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="readout">
-              <span id="frame-readout">–</span>
-              <div class="readout-controls">
-                <div id="view-toggle" class="segmented" role="group" aria-label="Skeleton data">
-                  <button type="button" data-view="raw">Raw</button>
-                  <button type="button" data-view="smoothed">Smoothed</button>
-                </div>
-                <label class="toggle"
-                  ><input id="skeleton-toggle" type="checkbox" checked /> Skeleton</label
-                >
-              </div>
-            </div>
-
-            <div class="athlete-bar">
-              <span id="athlete-info"></span>
-              <button id="pick-athlete" class="btn-outline small" type="button" hidden>
-                Wrong person?
-              </button>
-            </div>
-            <p class="legend">
-              <span class="swatch left"></span> Athlete's left
-              <span class="swatch right"></span> Athlete's right
-              <span class="legend-note">Faded = low confidence</span>
-            </p>
-          </section>
-
-          <section id="charts-section" class="section" hidden aria-labelledby="charts-heading">
-            <h2 id="charts-heading">Charts</h2>
-            <div id="charts" class="charts"></div>
-            <p id="charts-note" class="note"></p>
-          </section>
-
-          <div class="workspace-empty" aria-hidden="true">
-            <p class="workspace-empty-title">No swing loaded</p>
-            <p class="workspace-empty-sub">Choose a video on the left, then tap Analyze Swing.</p>
-          </div>
-        </div>
-
-        <div class="col col-panel">
-          <section id="phases-section" class="section" hidden aria-labelledby="phases-heading">
-            <h2 id="phases-heading">Swing Phases</h2>
-            <div class="hitter-bar">
-              <span class="setting-label">Bats</span>
-              <div id="bats-toggle" class="segmented" role="group" aria-label="Bats">
+              <div id="hitter-bats" class="segmented three" role="group" aria-label="Bats">
                 <button type="button" data-bats="R">Right</button>
                 <button type="button" data-bats="L">Left</button>
+                <button type="button" data-bats="S">Switch</button>
               </div>
-              <span id="bats-source" class="setting-hint"></span>
             </div>
-            <div id="phase-review" class="review" hidden></div>
-            <ol id="phase-list" class="phase-list"></ol>
-            <p class="note">
-              To correct a phase, step the player to the right frame and tap “Set”. Metrics update
-              straight away.
-            </p>
-          </section>
+            <p id="hitter-error" class="setting-hint warn" role="alert"></p>
+            <div class="hitter-form-actions">
+              <button class="btn-outline small" type="submit">Save</button>
+              <button id="hitter-cancel" class="btn-outline small" type="button">Cancel</button>
+              <button id="hitter-delete" class="btn-outline small push-right" type="button" hidden>
+                Delete hitter
+              </button>
+            </div>
+          </form>
+        </div>
 
-          <section id="metrics-section" class="section" hidden aria-labelledby="metrics-heading">
-            <h2 id="metrics-heading">Mechanics</h2>
-            <div id="metric-tiles" class="metric-tiles"></div>
-            <ul id="metric-notes" class="warnings" hidden></ul>
-            <details class="settings all-metrics">
-              <summary>All Metrics</summary>
-              <div id="metric-groups" class="metric-groups"></div>
-            </details>
-            <p class="note">
-              Estimates from one camera. Values marked “low” are shown with the reason; check them
-              against the video before relying on them.
-            </p>
-          </section>
+        <div class="tile-grid">
+          <label class="action-tile">
+            <input id="file-input" type="file" accept="video/*" />
+            <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect
+                x="2"
+                y="6"
+                width="14"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <path
+                d="M16 10.5 L22 7 V17 L16 13.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span class="tile-label">Choose Swing Video</span>
+            <span id="file-name" class="tile-sub">Slo-mo, side view, whole body in frame</span>
+          </label>
+        </div>
 
-          <section id="context-section" class="section" hidden aria-labelledby="context-heading">
-            <h2 id="context-heading">Swing Context</h2>
-            <div id="context-groups" class="context-groups"></div>
-            <label class="coach-note">
-              <span class="setting-label">Note for the player</span>
-              <textarea
-                id="coach-note"
-                rows="3"
-                maxlength="500"
-                placeholder="e.g. Great load. Keep the front shoulder closed a little longer."
-              ></textarea>
+        <div id="clip-setup" class="clip-setup" hidden>
+          <div class="settings-grid two">
+            <label class="setting">
+              <span class="setting-label">Frame rate of the file (fps)</span>
+              <input
+                id="fps-input"
+                type="number"
+                min="1"
+                max="480"
+                step="any"
+                value="30"
+                inputmode="decimal"
+              />
+              <span id="fps-source" class="setting-hint"></span>
             </label>
-            <p class="note">
-              Optional. Tap a tag again to clear it. The drill carries over to your next clip.
-            </p>
-            <div class="save-bar">
-              <button id="save-swing" class="btn-primary" type="button" disabled>Save Swing</button>
-              <span id="save-status" class="setting-hint" role="status"></span>
-            </div>
-          </section>
+            <label class="setting">
+              <span class="setting-label">Slow motion</span>
+              <select id="slowmo-select">
+                <option value="1" selected>No — plays at real speed</option>
+                <option value="2">Yes — slowed 2×</option>
+                <option value="4">Yes — slowed 4×</option>
+                <option value="8">Yes — slowed 8×</option>
+                <option value="16">Yes — slowed 16×</option>
+              </select>
+              <span id="slowmo-hint" class="setting-hint"></span>
+            </label>
+          </div>
+          <p id="clip-summary" class="clip-summary"></p>
+        </div>
 
-          <section id="send-section" class="section" hidden aria-labelledby="send-heading">
-            <h2 id="send-heading">Send to Player</h2>
-            <p class="send-intro">
-              Pictures of the frames you drew on, plus a summary card with the numbers and your
-              note. They’re made on this device and go only where you send them.
-            </p>
-            <div class="send-box">
-              <p class="setting-label">Frames</p>
-              <ul id="send-frame-list" class="send-frame-list"></ul>
-              <p id="send-empty" class="setting-hint" hidden>
-                No frames yet. Draw on a frame, or add one below.
-              </p>
-              <div class="send-add" role="group" aria-label="Add a frame">
-                <span class="setting-label">Add</span>
-                <button id="send-add-current" class="btn-outline small" type="button">
-                  This frame
-                </button>
-                <button id="send-add-footplant" class="btn-outline small" type="button">
-                  Foot plant
-                </button>
-                <button id="send-add-contact" class="btn-outline small" type="button">
-                  Contact
-                </button>
-              </div>
-              <div class="send-options">
-                <label class="toggle"
-                  ><input id="send-skeleton" type="checkbox" checked /> Skeleton</label
-                >
-                <label class="toggle"
-                  ><input id="send-card" type="checkbox" checked /> Summary card</label
-                >
-              </div>
-            </div>
-            <div class="save-bar">
-              <button id="send-make" class="btn-primary" type="button">Make Pictures</button>
-              <span id="send-status" class="setting-hint" role="status"></span>
-            </div>
-            <div id="send-preview" class="send-preview"></div>
-            <div id="send-actions" class="save-bar" hidden>
-              <button id="send-share" class="btn-primary" type="button">Share</button>
-              <button id="send-download" class="btn-outline" type="button">Download</button>
-            </div>
-            <p class="note">
-              These pictures show the player. Send them only to the player or their parents.
-            </p>
-          </section>
+        <details class="settings">
+          <summary>Analysis Settings</summary>
+          <div class="settings-grid two">
+            <label class="setting">
+              <span class="setting-label">Model</span>
+              <select id="model-select">
+                <option value="lite">Lite — fastest</option>
+                <option value="full" selected>Full — balanced</option>
+                <option value="heavy">Heavy — most accurate</option>
+              </select>
+            </label>
+            <label class="setting">
+              <span class="setting-label">Processor</span>
+              <select id="delegate-select">
+                <option value="auto" selected>Auto — GPU, CPU fallback</option>
+                <option value="CPU">CPU only</option>
+              </select>
+            </label>
+          </div>
+          <p class="note">
+            Every frame is analyzed one at a time, so nothing is skipped on slower devices.
+          </p>
+        </details>
 
-          <div class="workspace-empty panel-empty" aria-hidden="true">
-            <p class="workspace-empty-title">Breakdown</p>
-            <p class="workspace-empty-sub">
-              Phases, numbers, tags and pictures for the player show up here.
-            </p>
+        <div class="actions">
+          <button id="analyze-button" class="btn-primary" type="button" disabled>
+            Analyze Swing
+          </button>
+          <button id="cancel-button" class="btn-outline" type="button" hidden>Cancel</button>
+        </div>
+
+        <div id="progress" class="progress" hidden>
+          <div class="progress-header">
+            <span class="progress-label">Analyzing</span>
+            <span id="progress-values" class="progress-values"></span>
+          </div>
+          <div class="progress-bar-bg"><div id="progress-bar" class="progress-bar-fill"></div></div>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="results-section" class="section" hidden aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Summary</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Frames Analyzed</h3>
+            <p id="stat-frames" class="stat-number">–</p>
+            <p id="stat-frames-sub" class="stat-sub"></p>
+          </div>
+          <div class="stat-card">
+            <h3>Athlete Found</h3>
+            <p id="stat-athlete" class="stat-number">–</p>
+            <p id="stat-athlete-sub" class="stat-sub"></p>
+          </div>
+          <div class="stat-card">
+            <h3>People Detected</h3>
+            <p id="stat-people" class="stat-number">–</p>
+            <p class="stat-sub">Most in one frame</p>
+          </div>
+          <div class="stat-card">
+            <h3>Analysis Time</h3>
+            <p id="stat-time" class="stat-number">–</p>
+            <p id="stat-time-sub" class="stat-sub"></p>
           </div>
         </div>
-      </div>
+        <ul id="warnings" class="warnings" hidden></ul>
+      </section>
+
+      <section id="player-section" class="section" hidden aria-labelledby="playback-heading">
+        <h2 id="playback-heading">Playback</h2>
+        <div id="stage" class="stage">
+          <video id="video" playsinline muted preload="auto"></video>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+          <canvas id="annotations" class="annotations" aria-label="Coach drawings"></canvas>
+        </div>
+
+        <div id="phase-strip" class="phase-strip" hidden>
+          <p class="strip-head">
+            <span class="setting-label">Phase frames</span>
+            <span class="setting-hint">Tap one to jump there.</span>
+          </p>
+          <ol id="phase-strip-list" class="strip-list" aria-label="Swing phase frames"></ol>
+        </div>
+
+        <div class="annotate-bar">
+          <button
+            id="draw-toggle"
+            class="btn-outline small draw-toggle"
+            type="button"
+            aria-pressed="false"
+            disabled
+          >
+            Draw
+          </button>
+          <span class="setting-hint">Pause on a frame and draw on it for the player.</span>
+        </div>
+        <div id="draw-toolbar" class="draw-toolbar" hidden>
+          <div class="draw-row" role="group" aria-label="Drawing tool">
+            <button type="button" class="chip" data-tool="select">Select</button>
+            <button type="button" class="chip" data-tool="line">Line</button>
+            <button type="button" class="chip" data-tool="arrow">Arrow</button>
+            <button type="button" class="chip" data-tool="angle">Angle</button>
+            <button type="button" class="chip" data-tool="circle">Circle</button>
+            <button type="button" class="chip" data-tool="box">Box</button>
+            <button type="button" class="chip" data-tool="pen">Pen</button>
+            <button type="button" class="chip" data-tool="text">Text</button>
+          </div>
+          <div class="draw-row">
+            <div class="swatches" role="group" aria-label="Colour">
+              <button
+                type="button"
+                class="swatch-btn"
+                data-color="yellow"
+                aria-label="Yellow"
+              ></button>
+              <button type="button" class="swatch-btn" data-color="red" aria-label="Red"></button>
+              <button
+                type="button"
+                class="swatch-btn"
+                data-color="white"
+                aria-label="White"
+              ></button>
+            </div>
+            <button id="draw-pin" type="button" class="chip" title="Show on every frame">
+              Pin
+            </button>
+            <button id="draw-undo" type="button" class="chip">Undo</button>
+            <button id="draw-delete" type="button" class="chip">Delete</button>
+            <button id="draw-clear" type="button" class="chip">Clear frame</button>
+            <button id="draw-done" type="button" class="btn-outline small push-right">Done</button>
+          </div>
+          <label id="draw-text-row" class="draw-text-row" hidden>
+            <span class="setting-label">Text</span>
+            <input
+              id="draw-text"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              placeholder="Type the text"
+            />
+          </label>
+          <p id="draw-hint" class="setting-hint"></p>
+        </div>
+
+        <input
+          id="scrub"
+          class="scrub"
+          type="range"
+          min="0"
+          max="0"
+          value="0"
+          step="1"
+          aria-label="Frame"
+          disabled
+        />
+        <div id="phase-marks" class="phase-marks" hidden></div>
+        <div id="annotation-marks" class="annotation-marks" hidden></div>
+
+        <div class="transport">
+          <button id="prev-frame" class="transport-btn" type="button" aria-label="Previous frame">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M7 5 V19 M19 5 L9 12 L19 19 Z"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
+          </button>
+          <button
+            id="play-pause"
+            class="transport-btn play"
+            type="button"
+            aria-label="Play"
+            data-playing="false"
+          >
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4 L20 12 L7 20 Z" fill="currentColor" />
+            </svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z" fill="currentColor" />
+            </svg>
+          </button>
+          <button id="next-frame" class="transport-btn" type="button" aria-label="Next frame">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M17 5 V19 M5 5 L15 12 L5 19 Z"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
+          </button>
+          <label class="transport-select">
+            <span class="visually-hidden">Playback speed</span>
+            <select id="speed-select">
+              <option value="1">1×</option>
+              <option value="0.5">0.5×</option>
+              <option value="0.25" selected>0.25×</option>
+              <option value="0.1">0.1×</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="readout">
+          <span id="frame-readout">–</span>
+          <div class="readout-controls">
+            <div id="view-toggle" class="segmented" role="group" aria-label="Skeleton data">
+              <button type="button" data-view="raw">Raw</button>
+              <button type="button" data-view="smoothed">Smoothed</button>
+            </div>
+            <label class="toggle"
+              ><input id="skeleton-toggle" type="checkbox" checked /> Skeleton</label
+            >
+          </div>
+        </div>
+
+        <div class="athlete-bar">
+          <span id="athlete-info"></span>
+          <button id="pick-athlete" class="btn-outline small" type="button" hidden>
+            Wrong person?
+          </button>
+        </div>
+        <p class="legend">
+          <span class="swatch left"></span> Athlete's left
+          <span class="swatch right"></span> Athlete's right
+          <span class="legend-note">Faded = low confidence</span>
+        </p>
+      </section>
+
+      <section id="phases-section" class="section" hidden aria-labelledby="phases-heading">
+        <h2 id="phases-heading">Swing Phases</h2>
+        <div class="hitter-bar">
+          <span class="setting-label">Bats</span>
+          <div id="bats-toggle" class="segmented" role="group" aria-label="Bats">
+            <button type="button" data-bats="R">Right</button>
+            <button type="button" data-bats="L">Left</button>
+          </div>
+          <span id="bats-source" class="setting-hint"></span>
+        </div>
+        <div id="phase-review" class="review" hidden></div>
+        <ol id="phase-list" class="phase-list"></ol>
+        <p class="note">
+          To correct a phase, step the player to the right frame and tap “Set”. Metrics update
+          straight away.
+        </p>
+      </section>
+
+      <section id="metrics-section" class="section" hidden aria-labelledby="metrics-heading">
+        <h2 id="metrics-heading">Mechanics</h2>
+        <div id="metric-tiles" class="metric-tiles"></div>
+        <ul id="metric-notes" class="warnings" hidden></ul>
+        <details class="settings all-metrics">
+          <summary>All Metrics</summary>
+          <div id="metric-groups" class="metric-groups"></div>
+        </details>
+        <p class="note">
+          Estimates from one camera. Values marked “low” are shown with the reason; check them
+          against the video before relying on them.
+        </p>
+      </section>
+
+      <section id="charts-section" class="section" hidden aria-labelledby="charts-heading">
+        <h2 id="charts-heading">Charts</h2>
+        <div id="charts" class="charts"></div>
+        <p id="charts-note" class="note"></p>
+      </section>
+
+      <section id="context-section" class="section" hidden aria-labelledby="context-heading">
+        <h2 id="context-heading">Swing Context</h2>
+        <div id="context-groups" class="context-groups"></div>
+        <label class="coach-note">
+          <span class="setting-label">Note for the player</span>
+          <textarea
+            id="coach-note"
+            rows="3"
+            maxlength="500"
+            placeholder="e.g. Great load. Keep the front shoulder closed a little longer."
+          ></textarea>
+        </label>
+        <p class="note">
+          Optional. Tap a tag again to clear it. The drill carries over to your next clip.
+        </p>
+        <div class="save-bar">
+          <button id="save-swing" class="btn-primary" type="button" disabled>Save Swing</button>
+          <span id="save-status" class="setting-hint" role="status"></span>
+        </div>
+      </section>
+
+      <section id="send-section" class="section" hidden aria-labelledby="send-heading">
+        <h2 id="send-heading">Send to Player</h2>
+        <p class="send-intro">
+          Pictures of the frames you drew on, plus a summary card with the numbers and your note.
+          They’re made on this device and go only where you send them.
+        </p>
+        <div class="send-box">
+          <p class="setting-label">Frames</p>
+          <ul id="send-frame-list" class="send-frame-list"></ul>
+          <p id="send-empty" class="setting-hint" hidden>
+            No frames yet. Draw on a frame, or add one below.
+          </p>
+          <div class="send-add" role="group" aria-label="Add a frame">
+            <span class="setting-label">Add</span>
+            <button id="send-add-current" class="btn-outline small" type="button">
+              This frame
+            </button>
+            <button id="send-add-footplant" class="btn-outline small" type="button">
+              Foot plant
+            </button>
+            <button id="send-add-contact" class="btn-outline small" type="button">Contact</button>
+          </div>
+          <div class="send-options">
+            <label class="toggle"
+              ><input id="send-skeleton" type="checkbox" checked /> Skeleton</label
+            >
+            <label class="toggle"
+              ><input id="send-card" type="checkbox" checked /> Summary card</label
+            >
+          </div>
+        </div>
+        <div class="save-bar">
+          <button id="send-make" class="btn-primary" type="button">Make Pictures</button>
+          <span id="send-status" class="setting-hint" role="status"></span>
+        </div>
+        <div id="send-preview" class="send-preview"></div>
+        <div id="send-actions" class="save-bar" hidden>
+          <button id="send-share" class="btn-primary" type="button">Share</button>
+          <button id="send-download" class="btn-outline" type="button">Download</button>
+        </div>
+        <p class="note">
+          These pictures show the player. Send them only to the player or their parents.
+        </p>
+      </section>
+
+      <section id="history-section" class="section" hidden aria-labelledby="history-heading">
+        <h2 id="history-heading">History</h2>
+        <div class="history-bar">
+          <label class="visually-hidden" for="history-filter">Show swings for</label>
+          <select id="history-filter"></select>
+          <span id="history-count" class="setting-hint"></span>
+        </div>
+        <p id="history-empty" class="history-empty">
+          No saved swings yet. Analyse a clip, choose the hitter and tap “Save Swing”.
+        </p>
+        <ol id="history-list" class="history-list"></ol>
+        <div class="history-actions">
+          <button id="export-csv" class="btn-outline small" type="button">Export CSV</button>
+          <button id="backup-button" class="btn-outline small" type="button">Back Up</button>
+          <label class="btn-outline small file-button">
+            Restore
+            <input id="restore-input" type="file" accept=".json,application/json" />
+          </label>
+        </div>
+        <p id="history-status" class="setting-hint" role="status"></p>
+        <p id="storage-note" class="note"></p>
+      </section>
     </main>
 
     <footer class="footer">

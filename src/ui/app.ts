@@ -748,7 +748,7 @@ export function startApp(): void {
       setStatus(
         people === 0
           ? 'Done — but no people were detected in this clip.'
-          : 'Done. The swing is ready to review.',
+          : 'Done. Results below.',
         people === 0,
       );
     } catch (err) {

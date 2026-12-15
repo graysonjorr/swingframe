@@ -28,6 +28,7 @@ import { ContextView } from './context-view';
 import { HistoryView } from './history-view';
 import { HitterView } from './hitter-view';
 import { MetricsView } from './metrics-view';
+import { PhaseStripView } from './phase-strip';
 import { PhasesView } from './phases-view';
 import { SendView } from './send-view';
 import { Player } from './player';
@@ -250,6 +251,14 @@ export function startApp(): void {
       },
     },
   );
+  const phaseStrip = new PhaseStripView(
+    {
+      root: $('phase-strip'),
+      list: $<HTMLOListElement>('phase-strip-list'),
+      skeletonToggle: $<HTMLInputElement>('skeleton-toggle'),
+    },
+    (frame) => player.goToFrame(frame),
+  );
   const metricsView = new MetricsView({
     tiles: $('metric-tiles'),
     notes: $<HTMLUListElement>('metric-notes'),
@@ -330,6 +339,7 @@ export function startApp(): void {
   annotateView.onDrawingsChange = () => sendView.changed();
   player.onFrameChange = (frame) => {
     phasesView.highlight(frame);
+    phaseStrip.highlight(frame);
     chartsView.highlight(frame);
     annotateView.setFrame(frame);
   };
@@ -350,6 +360,7 @@ export function startApp(): void {
     if (!track) {
       analysis = null;
       phasesView.clear();
+      phaseStrip.clear();
       metricsView.clear();
       phasesSection.hidden = true;
       metricsSection.hidden = true;
@@ -370,6 +381,16 @@ export function startApp(): void {
     batsSource.textContent = handednessHint(choice, hitter?.name ?? null);
     batsSource.classList.toggle('warn', choice.mismatch);
     phasesView.render(analysis, track.realTimes, corrections, player.frameIndex);
+    const t = track;
+    phaseStrip.render(
+      {
+        phases: analysis.phases,
+        realTimes: t.realTimes,
+        fps: t.fps,
+        skeletonAt: (f) => t.smoothed[f]?.landmarks ?? null,
+      },
+      player.frameIndex,
+    );
     metricsView.render(analysis);
     phasesSection.hidden = false;
     metricsSection.hidden = false;
@@ -527,6 +548,7 @@ export function startApp(): void {
     if (!keepPosition) {
       annotateView.reset(track.frames.length);
       sendView.reset();
+      phaseStrip.forgetStills();
     }
     describeAthlete(track);
     showWarnings(track);
@@ -592,6 +614,7 @@ export function startApp(): void {
     refreshAnalysis();
     resultsSection.hidden = true;
     video.src = objectUrl;
+    phaseStrip.setSource(objectUrl);
     fileName.textContent = file.name;
     // Frame rate from the file header (MP4/MOV); only the header is read.
     timing = null;
@@ -720,7 +743,9 @@ export function startApp(): void {
       stat('stat-time-sub').textContent = `${lm.model} model · ${lm.delegate}`;
       resultsSection.hidden = false;
       setStatus(
-        people === 0 ? 'Done — but no people were detected in this clip.' : 'Done. Results below.',
+        people === 0
+          ? 'Done — but no people were detected in this clip.'
+          : 'Done. The swing is ready to review.',
         people === 0,
       );
     } catch (err) {
